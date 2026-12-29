@@ -45,7 +45,7 @@ class PlannerController extends Controller
         return Inertia::render('Home', [
             'goldTarget' => $settings['gold_target'],
             'worship' => array_map(fn (array $entry) => ['date' => $entry['date'], 'status' => $entry['status']], $worship),
-            'spiritual' => Planner::spiritual($worship, $settings),
+            'spiritual' => Planner::spiritual($worship, $settings, Planner::today()),
             'finance' => [
                 'months' => array_map(fn (array $month) => array_intersect_key($month, $expenseFields), $finance['months']),
                 'totals' => array_intersect_key($finance['totals'], array_flip(['cash', 'gold_balance', 'gold_progress'])),
@@ -59,8 +59,8 @@ class PlannerController extends Controller
         $settings = Planner::settings($user->planner_settings);
         $worship = $this->worshipQuery($user->id)
             ->get(['id', 'date', 'night', 'duha', 'ratib', 'skip_ratib', 'pages', 'status', 'note'])->toArray();
-        $now = now('Asia/Jakarta');
-        $defaultMonth = $now->year === Planner::YEAR ? $now->month : 1;
+        $today = Planner::today();
+        $defaultMonth = (int) substr($today, 0, 4) === Planner::YEAR ? (int) substr($today, 5, 2) : 1;
 
         $tab = $request->query('tab', 'garden');
         if (! in_array($tab, ['garden', 'tracker', 'reflection', 'annual'], true)) {
@@ -70,7 +70,7 @@ class PlannerController extends Controller
         return Inertia::render('Spiritual', [
             'settings' => $settings,
             'worship' => $worship,
-            'spiritual' => Planner::spiritual($worship, $settings, $now->toDateString()),
+            'spiritual' => Planner::spiritual($worship, $settings, $today),
             'reflections' => $this->reflections($user->id, ['monthly', 'annual']),
             'initialTab' => $tab,
             'initialMonth' => max(1, min(12, (int) $request->query('month', $defaultMonth))),
@@ -94,7 +94,7 @@ class PlannerController extends Controller
             'ledger' => $ledger,
             'finance' => Planner::finance($ledger, $settings),
             'reflections' => $this->reflections($user->id, ['finance']),
-            'today' => now('Asia/Jakarta')->toDateString(),
+            'today' => Planner::today(),
             'initialTab' => $tab,
         ]);
     }

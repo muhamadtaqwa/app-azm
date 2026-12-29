@@ -67,6 +67,8 @@ return [
 
     'timezone' => 'Asia/Jakarta',
 
+    'planner_as_of' => env('PLANNER_AS_OF'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

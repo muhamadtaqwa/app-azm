@@ -20,6 +20,16 @@ class Planner
 
     public const DEFAULTS = ['daily_pages' => 5, 'mushaf_pages' => 604, 'haid_days' => 7, 'haid_quran_excluded' => true, 'weekly_allowance' => 200000, 'budget_fuel' => 30000, 'budget_lunch' => 60000, 'budget_snack' => 30000, 'budget_personal' => 25000, 'budget_gold' => 50000, 'budget_reserve' => 5000, 'gold_target' => 2600000];
 
+    public static function today(): string
+    {
+        $override = config('app.planner_as_of');
+        if (app()->isLocal() && is_string($override) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $override) === 1) {
+            return $override;
+        }
+
+        return CarbonImmutable::today('Asia/Jakarta')->toDateString();
+    }
+
     public static function settings(?array $saved): array
     {
         return array_replace(self::DEFAULTS, array_intersect_key($saved ?? [], self::DEFAULTS));

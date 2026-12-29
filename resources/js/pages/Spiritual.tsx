@@ -269,7 +269,7 @@ function WorshipDialog({
           )}
           <Button disabled={f.processing}>
             <Save />
-            {f.processing ? 'Menyimpan…' : 'Simpan catatan'}
+            {f.processing ? 'Menyimpan…' : 'Simpan Catatan'}
           </Button>
         </div>
       </form>
@@ -378,7 +378,7 @@ export default function Spiritual(p: SpiritualPageProps) {
                 </Link>
               </Button>
               <Button onClick={() => setSelected(todayInPlanner(s.today))}>
-                <Plus /> Catat hari
+                <Plus /> Catat Ibadah
               </Button>
             </>
           }
@@ -390,18 +390,18 @@ export default function Spiritual(p: SpiritualPageProps) {
             <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
               <Stat label="Konsistensi tahunan" value={percent(t.consistency)} hint="Hanya hari dicatat & berlaku" icon={<Check />} />
               <Stat label="Target ibadah tercapai" value={num(t.done)} hint={`dari ${num(t.plan)} target setahun`} icon={<Sprout />} />
-              <Stat label="Halaman Al-Qur’an" value={num(t.pages)} hint={`Sisa ${num(t.remaining)} halaman`} icon={<BookOpen />} tone="lavender" />
+              <Stat label="Halaman Qur’an" value={num(t.pages)} hint={`Sisa ${num(t.remaining)} halaman`} icon={<BookOpen />} tone="lavender" />
               <Stat label="Khatam" value={t.khatam} hint="Target 2 kali khatam" tone="pink" icon={<Flower2 />} />
             </div>
 
-            <div className="grid gap-4 sm:gap-5 xl:grid-cols-[1.4fr_1fr]">
+            <div className="grid gap-3 sm:gap-4 xl:grid-cols-[1.4fr_1fr]">
               <motion.div
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="botanical rounded-[26px] border border-[#dbe5d6] p-4 sm:p-6"
+                className="botanical rounded-[22px] border border-[#dbe5d6] p-3.5 sm:p-4"
               >
                 <SectionTitle title="Taman Spiritual" />
-                <div className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-4">
+                <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-4">
                   {s.months.map((x) => (
                     <PlantTile key={x.month} label={x.label} plant={x.plant} progress={x.progress} onClick={() => goMonth(x.month)} />
                   ))}
@@ -411,7 +411,7 @@ export default function Spiritual(p: SpiritualPageProps) {
                 </p>
               </motion.div>
 
-              <Card className="space-y-4 p-3.5 sm:space-y-5 sm:p-5">
+              <Card className="space-y-3 p-3 sm:p-4">
                 <SectionTitle title="Perjalanan Tilawah" />
                 <div className="rounded-2xl bg-[#f1eee7] p-4">
                   <div className="text-xs text-muted-foreground">Halaman dibaca</div>
@@ -450,18 +450,18 @@ export default function Spiritual(p: SpiritualPageProps) {
               </Card>
             </div>
 
-            <div className="grid gap-4 sm:gap-5 xl:grid-cols-[1.5fr_1fr]">
-              <Card className="p-3.5 sm:p-5">
+            <div className="grid gap-3 sm:gap-4 xl:grid-cols-[1.5fr_1fr]">
+              <Card className="p-3 sm:p-4">
                 <SectionTitle title="Perkembangan Bulanan" />
-                <div className="graph-wrap mt-5 h-64">
+                <div className="graph-wrap mt-3 h-60">
                   <Suspense fallback={<div className="grid h-full place-items-center text-xs text-muted-foreground">Memuat grafik…</div>}>
                     <SpiritualChart data={rates} />
                   </Suspense>
                 </div>
               </Card>
-              <Card className="p-3.5 sm:p-5">
+              <Card className="p-3 sm:p-4">
                 <SectionTitle title="Ibadah Tercatat" />
-                <div className="mt-4 space-y-4">
+                <div className="mt-3 space-y-2.5">
                   {[
                     ['Tahajud', t.night],
                     ['Duha', t.duha],
@@ -478,7 +478,7 @@ export default function Spiritual(p: SpiritualPageProps) {
               </Card>
             </div>
 
-            <Card className="p-3.5 sm:p-5">
+            <Card className="p-3 sm:p-4">
               <SectionTitle title="Rekap Bulanan" />
               <div className="report mt-3">
                 <table className="table-basic">
@@ -536,7 +536,7 @@ export default function Spiritual(p: SpiritualPageProps) {
                   </div>
                 </div>
                 <Button variant="soft" onClick={() => setTab('reflection')}>
-                  <NotebookPen /> Refleksi bulan ini
+                  <NotebookPen /> Refleksi Bulanan
                 </Button>
               </div>
               <div className="hidden xl:block">

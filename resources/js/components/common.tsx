@@ -41,15 +41,15 @@ export function Stat({
     cream: 'bg-[#f5eede] text-[#92805b]',
   };
   return (
-    <Card className="min-w-0 p-3 sm:p-5">
-      <div className="flex items-center gap-2 sm:gap-2.5">
-        <span className={cn('grid size-7 shrink-0 place-items-center rounded-lg [&_svg]:size-4 sm:size-9 sm:rounded-xl sm:[&_svg]:size-[18px]', colors[tone])}>
+    <Card className="min-w-0 p-2.5 sm:p-3.5">
+      <div className="flex items-center gap-2">
+        <span className={cn('grid size-7 shrink-0 place-items-center rounded-lg [&_svg]:size-4 sm:size-8 sm:rounded-xl sm:[&_svg]:size-[17px]', colors[tone])}>
           {icon ?? <Leaf />}
         </span>
         <span className="text-xs font-semibold leading-tight text-muted-foreground sm:text-sm">{label}</span>
       </div>
-      <div className="type-value numeric mt-2 break-words sm:mt-3">{value}</div>
-      {hint && <p className="mt-1 text-xs leading-snug text-muted-foreground">{hint}</p>}
+      <div className="type-value numeric mt-1.5 break-words sm:mt-2">{value}</div>
+      {hint && <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{hint}</p>}
     </Card>
   );
 }

@@ -48,7 +48,7 @@ export default function SettingsPage({ settings }: { settings: Settings }) {
     <AppLayout title="Pengaturan">
       <Heading title="Pengaturan Pribadi" />
       <form
-        className="space-y-5"
+        className="space-y-3.5"
         onSubmit={(e) => {
           e.preventDefault();
           f.transform((data) => ({
@@ -68,10 +68,10 @@ export default function SettingsPage({ settings }: { settings: Settings }) {
           f.put('/pengaturan', { preserveScroll: true });
         }}
       >
-        <div className="grid gap-4 sm:gap-5 xl:grid-cols-2">
-          <Card className="space-y-4 p-3.5 sm:p-5">
+        <div className="grid gap-3 sm:gap-4 xl:grid-cols-2">
+          <Card className="space-y-3 p-3 sm:p-4">
             <SectionTitle title="Taman Ibadah" action={<Sprout className="size-5 text-primary" />} />
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-3">
               {numberField('daily_pages', 'Target halaman/hari', 1, 1000)}
               {numberField('mushaf_pages', 'Halaman per mushaf', 1, 10000)}
               {numberField('haid_days', 'Perkiraan haid/bulan', 0, 28)}
@@ -103,7 +103,7 @@ export default function SettingsPage({ settings }: { settings: Settings }) {
             </div>
           </Card>
 
-          <Card className="space-y-4 p-3.5 sm:p-5">
+          <Card className="space-y-3 p-3 sm:p-4">
             <SectionTitle title="Target Anggaran" action={<Wallet className="size-5 text-primary" />} />
             {numberField('weekly_allowance', 'Rencana uang saku per minggu (Rp)', 0, 1000000000)}
             <div className="grid grid-cols-2 gap-3">
@@ -133,7 +133,7 @@ export default function SettingsPage({ settings }: { settings: Settings }) {
         </Notice>
         <Button size="lg" disabled={f.processing}>
           <Save />
-          {f.processing ? 'Menyimpan…' : 'Simpan pengaturan'}
+          {f.processing ? 'Menyimpan…' : 'Simpan Pengaturan'}
         </Button>
       </form>
     </AppLayout>
