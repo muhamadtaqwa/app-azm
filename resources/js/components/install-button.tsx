@@ -102,13 +102,15 @@ export function InstallButton({
     <>
       <Button
         type="button"
-        variant="soft"
-        size={compact ? 'sm' : 'default'}
+        variant="ghost"
+        size={compact ? 'icon' : 'default'}
         onClick={handleClick}
-        className={cn(compact ? 'h-9 px-3' : 'w-full', className)}
+        aria-label="Install aplikasi"
+        title="Install aplikasi"
+        className={cn(!compact && 'w-full justify-start text-muted-foreground hover:text-foreground', compact && 'size-9 text-muted-foreground', className)}
       >
         <Download />
-        <span>Install</span>
+        {!compact && <span>Install</span>}
       </Button>
 
       {iosGuide && (

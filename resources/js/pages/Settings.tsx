@@ -1,7 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { Save, Sprout, Wallet } from 'lucide-react';
 import AppLayout from '@/layouts/AppLayout';
-import { Heading, Notice, SectionTitle } from '@/components/common';
+import { Heading, SectionTitle } from '@/components/common';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
@@ -81,12 +81,7 @@ export default function SettingsPage({ settings }: { settings: Settings }) {
                 checked={f.data.haid_quran_excluded}
                 onCheckedChange={(v) => f.setData('haid_quran_excluded', v === true)}
               />
-              <span>
-                Kecualikan target tilawah saat haid
-                <span className="block text-xs text-muted-foreground">
-                  Halaman yang dibaca tetap masuk akumulasi khatam.
-                </span>
-              </span>
+              <span>Kecualikan target tilawah saat haid</span>
             </label>
             <div className="grid grid-cols-2 gap-3">
               {[
@@ -122,15 +117,9 @@ export default function SettingsPage({ settings }: { settings: Settings }) {
               </div>
             </div>
             {numberField('gold_target', 'Target tabungan emas tahunan (Rp)', 1, 1000000000)}
-            <p className="text-xs text-muted-foreground">
-              Ubah target sesuai nominal target atau harga satu gram emas yang kamu gunakan. Aplikasi tidak mengambil harga emas otomatis.
-            </p>
           </Card>
         </div>
 
-        <Notice>
-          Perubahan target ibadah dan anggaran diterapkan pada rekap yang telah tercatat. Data transaksi aktual tidak berubah.
-        </Notice>
         <Button size="lg" disabled={f.processing}>
           <Save />
           {f.processing ? 'Menyimpan…' : 'Simpan Pengaturan'}

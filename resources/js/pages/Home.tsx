@@ -12,18 +12,19 @@ function trackerLink(month: number, day?: number) {
   return '/ibadah?tab=tracker&month=' + month + (day === undefined ? '' : '&day=' + day);
 }
 
-function Calendar({ month, today, worship, changeMonth }: {
+function Calendar({ month, today, worship, changeMonth, className }: {
   month: SpiritualMonth;
   today: string;
   worship: HomeProps['worship'];
   changeMonth: (month: number) => void;
+  className?: string;
 }) {
   const firstDay = new Date(plannerDate(month.month, 1) + 'T00:00:00Z').getUTCDay();
   const offset = (firstDay + 6) % 7;
   const entries = new Map(worship.map(entry => [entry.date.slice(0, 10), entry.status]));
 
   return (
-    <Card className="p-3">
+    <Card className={cn('flex flex-col p-3', className)}>
       <SectionTitle title="Kalender Ibadah" />
       <div className="mt-1.5 flex items-center justify-between gap-1">
         <Button variant="ghost" size="icon" aria-label="Bulan sebelumnya" disabled={month.month === 1} onClick={() => changeMonth(month.month - 1)}>
@@ -38,6 +39,8 @@ function Calendar({ month, today, worship, changeMonth }: {
         {['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map(label => (
           <span key={label} className="pb-0.5 pt-1 text-[11px] font-medium text-muted-foreground">{label}</span>
         ))}
+      </div>
+      <div className="grid flex-1 grid-cols-7 gap-0.5 text-center xl:auto-rows-fr xl:items-center">
         {Array.from({ length: offset }, (_, index) => <span key={'offset-' + index} aria-hidden="true" />)}
         {Array.from({ length: month.days }, (_, index) => {
           const day = index + 1;
@@ -157,58 +160,61 @@ export default function Home({ spiritual, finance, goldTarget, worship }: HomePr
         </Button>
       </div>
 
-      <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,1fr)_17rem] xl:grid-rows-[auto_1fr] 2xl:grid-cols-[minmax(0,1fr)_19rem]">
-        <section aria-label="Ringkasan tahunan" className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-          <Stat label="Konsistensi ibadah" value={percent(spiritual.totals.consistency)} icon={<CalendarCheck />} />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_17rem] 2xl:grid-cols-[minmax(0,1fr)_19rem]">
+        <section aria-label="Ringkasan tahunan" className="order-1 grid grid-cols-2 gap-2.5 sm:col-span-2 lg:grid-cols-4 xl:col-span-1 xl:col-start-1 xl:row-start-1">
+          <Stat label="Konsistensi Ibadah" value={percent(spiritual.totals.consistency)} icon={<CalendarCheck />} />
           <Stat label="Halaman Qur’an" value={num(spiritual.totals.pages)} icon={<BookOpen />} tone="lavender" />
-          <Stat label="Saldo kas bebas" value={money(totals.cash)} icon={<Wallet />} tone="cream" />
-          <Stat label="Tabungan emas" value={money(totals.gold_balance)} icon={<Coins />} tone="pink" />
+          <Stat label="Uang Tersedia" value={money(totals.cash)} icon={<Wallet />} tone="cream" />
+          <Stat label="Tabungan Emas" value={money(totals.gold_balance)} icon={<Coins />} tone="pink" />
         </section>
 
-        <aside aria-label="Kalender dan target" className="grid min-w-0 gap-3 sm:grid-cols-2 xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:grid-cols-1">
-          <Calendar month={spiritual.months[month - 1]} today={spiritual.today} worship={worship} changeMonth={setMonth} />
-          <section className="rounded-2xl bg-[#294e40] p-3.5 text-[#f6faf4]">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="type-section">Target Emas</h2>
-              <Link href="/keuangan?tab=savings" aria-label="Buka tabungan emas" className="grid size-8 place-items-center rounded-lg hover:bg-white/10">
-                <ArrowUpRight className="size-4" aria-hidden="true" />
-              </Link>
-            </div>
-            <p className="numeric mb-1.5 text-sm font-semibold">{money(totals.gold_balance)} <span className="text-[#d4e6d8]">/ {money(goldTarget)}</span></p>
-            <Progress value={totals.gold_progress} />
-          </section>
-        </aside>
+        <Calendar
+          month={spiritual.months[month - 1]}
+          today={spiritual.today}
+          worship={worship}
+          changeMonth={setMonth}
+          className="order-2 xl:col-start-2 xl:row-span-2 xl:row-start-1"
+        />
 
-        <div className="grid min-w-0 gap-3 xl:col-start-1 xl:row-start-2">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Activity month={spiritual.months[month - 1]} />
-            <Expenses month={finance.months[month - 1]} />
+        <section className="order-3 rounded-2xl bg-[#294e40] p-3.5 text-[#f6faf4] xl:col-start-2 xl:row-start-3 xl:self-start">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="type-section">Target Emas</h2>
+            <Link href="/keuangan?tab=savings" aria-label="Buka tabungan emas" className="grid size-8 place-items-center rounded-lg hover:bg-white/10">
+              <ArrowUpRight className="size-4" aria-hidden="true" />
+            </Link>
           </div>
+          <p className="numeric mb-1.5 text-sm font-semibold">{money(totals.gold_balance)} <span className="text-[#d4e6d8]">/ {money(goldTarget)}</span></p>
+          <Progress value={totals.gold_progress} />
+        </section>
 
-          <Card className="p-3">
-            <SectionTitle title="Taman Spiritual" action={
-              <Link href="/ibadah" className="inline-flex min-h-8 items-center gap-1 text-xs font-semibold text-primary hover:underline">
-                Lihat taman <ArrowUpRight className="size-3.5" aria-hidden="true" />
-              </Link>
-            } />
-            <div className="mt-1.5 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4">
-              {spiritual.months.map(entry => (
-                <Link
-                  key={entry.month}
-                  href={trackerLink(entry.month)}
-                  aria-label={entry.label + ', ' + entry.plant.name + ', ' + percent(entry.progress)}
-                  className="flex min-w-0 items-center gap-2 rounded-xl border border-border bg-[#f5f8f2] px-2 py-1.5 transition-colors hover:border-ring hover:bg-accent"
-                >
-                  <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-white text-sm" aria-hidden="true">{entry.plant.emoji}</span>
-                  <span className="min-w-0 text-xs font-semibold leading-tight">
-                    {entry.label}
-                    <span className="numeric mt-0.5 block font-medium text-muted-foreground">{percent(entry.progress)}</span>
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </Card>
+        <div className="order-4 grid gap-3 sm:col-span-2 sm:grid-cols-2 xl:col-span-1 xl:col-start-1 xl:row-start-2">
+          <Activity month={spiritual.months[month - 1]} />
+          <Expenses month={finance.months[month - 1]} />
         </div>
+
+        <Card className="order-5 p-3 sm:col-span-2 xl:col-span-1 xl:col-start-1 xl:row-start-3">
+          <SectionTitle title="Taman Spiritual" action={
+            <Link href="/ibadah" className="inline-flex min-h-8 items-center gap-1 text-xs font-semibold text-primary hover:underline">
+              Lihat taman <ArrowUpRight className="size-3.5" aria-hidden="true" />
+            </Link>
+          } />
+          <div className="mt-1.5 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-4">
+            {spiritual.months.map(entry => (
+              <Link
+                key={entry.month}
+                href={trackerLink(entry.month)}
+                aria-label={entry.label + ', ' + entry.plant.name + ', ' + percent(entry.progress)}
+                className="flex min-w-0 items-center gap-2 rounded-xl border border-border bg-[#f5f8f2] px-2 py-1.5 transition-colors hover:border-ring hover:bg-accent"
+              >
+                <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-white text-sm" aria-hidden="true">{entry.plant.emoji}</span>
+                <span className="min-w-0 text-xs font-semibold leading-tight">
+                  {entry.label}
+                  <span className="numeric mt-0.5 block font-medium text-muted-foreground">{percent(entry.progress)}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </Card>
       </div>
     </AppLayout>
   );

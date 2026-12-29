@@ -3,7 +3,6 @@ import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { motion, MotionConfig } from 'motion/react';
 import {
   BookOpen,
-  CalendarDays,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -35,10 +34,10 @@ const SpiritualChart = lazy(() => import('@/components/spiritual-chart'));
 
 const gardenColumns = ['Bulan', 'Tanaman', 'Konsistensi', 'Target tercapai', 'Halaman', 'Haid / jeda'];
 const tabItems = [
-  { value: 'garden', label: 'Ringkasan Taman', icon: <Sprout className="size-4" /> },
-  { value: 'tracker', label: 'Tracker Harian', icon: <CalendarDays className="size-4" /> },
-  { value: 'reflection', label: 'Refleksi Bulanan', icon: <NotebookPen className="size-4" /> },
-  { value: 'annual', label: 'Refleksi Tahunan', icon: <Flower2 className="size-4" /> },
+  { value: 'garden', label: 'Ringkasan Taman' },
+  { value: 'tracker', label: 'Ceklis Harian' },
+  { value: 'reflection', label: 'Refleksi Bulanan' },
+  { value: 'annual', label: 'Refleksi Tahunan' },
 ];
 const monthlyQuestions = [
   'Apa yang saya syukuri bulan ini?',
@@ -199,7 +198,7 @@ function WorshipDialog({
               <x.icon className="size-5 text-primary" />
               <div className="flex-1">
                 <div className="text-sm font-semibold">{x.title}</div>
-                <div className="text-xs text-muted-foreground">{x.disabled ? 'Dikecualikan' : x.sub}</div>
+                {x.disabled && <div className="text-xs text-muted-foreground">Dikecualikan</div>}
               </div>
               <Checkbox
                 checked={f.data[x.key]}
@@ -226,8 +225,8 @@ function WorshipDialog({
           error={f.errors.pages}
           hint={
             haid && excluded
-              ? 'Halaman yang dibaca tetap masuk jumlah khatam tanpa penilaian target harian.'
-              : `Setelah Magrib · target ${goal} halaman/hari`
+              ? 'Tetap dihitung ke khatam.'
+              : `Target ${goal} halaman/hari`
           }
         >
           <Input
@@ -279,19 +278,14 @@ function WorshipDialog({
 
 function MonthNavigator({ month, setMonth }: { month: number; setMonth: (n: number) => void }) {
   return (
-    <div className="flex items-center gap-2">
-      <Button variant="outline" size="icon" disabled={month === 1} onClick={() => setMonth(month - 1)} aria-label="Bulan sebelumnya">
+    <div className="inline-flex h-10 items-center gap-1 rounded-xl border border-border bg-white px-1">
+      <Button variant="ghost" size="icon" className="size-8" disabled={month === 1} onClick={() => setMonth(month - 1)} aria-label="Bulan sebelumnya">
         <ChevronLeft />
       </Button>
-      <div className="w-40">
-        <SelectField
-          label="Bulan"
-          value={String(month)}
-          onChange={(v) => setMonth(Number(v))}
-          options={months.map((label, i) => ({ label, value: String(i + 1) }))}
-        />
-      </div>
-      <Button variant="outline" size="icon" disabled={month === 12} onClick={() => setMonth(month + 1)} aria-label="Bulan berikutnya">
+      <span className="min-w-[8.5rem] text-center text-sm font-semibold" aria-live="polite">
+        {months[month - 1]} 2027
+      </span>
+      <Button variant="ghost" size="icon" className="size-8" disabled={month === 12} onClick={() => setMonth(month + 1)} aria-label="Bulan berikutnya">
         <ChevronRight />
       </Button>
     </div>
@@ -352,10 +346,10 @@ export default function Spiritual(p: SpiritualPageProps) {
   function monthlyStat(x: SpiritualMonth) {
     return (
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Konsistensi" value={percent(x.consistency)} icon={<Check />} hint="Ibadah yang dicatat" />
-        <Stat label="Progres taman" value={percent(x.progress)} icon={<Sprout />} hint={`${x.done} dari ${x.plan} target`} />
+        <Stat label="Konsistensi" value={percent(x.consistency)} icon={<Check />} />
+        <Stat label="Progres Taman" value={percent(x.progress)} icon={<Sprout />} hint={`${x.done}/${x.plan}`} />
         <Stat label="Halaman Qur’an" value={num(x.pages)} icon={<BookOpen />} tone="lavender" />
-        <Stat label="Hari haid / jeda" value={`${x.haid} / ${x.pause}`} tone="pink" icon={<Leaf />} />
+        <Stat label="Hari Haid / Jeda" value={`${x.haid} / ${x.pause}`} tone="pink" icon={<Leaf />} />
       </div>
     );
   }
@@ -389,17 +383,17 @@ export default function Spiritual(p: SpiritualPageProps) {
         {tab === 'garden' && (
           <>
             <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-              <Stat label="Konsistensi tahunan" value={percent(t.consistency)} hint="Hanya hari dicatat & berlaku" icon={<Check />} />
-              <Stat label="Target ibadah tercapai" value={num(t.done)} hint={`dari ${num(t.plan)} target setahun`} icon={<Sprout />} />
-              <Stat label="Halaman Qur’an" value={num(t.pages)} hint={`Sisa ${num(t.remaining)} halaman`} icon={<BookOpen />} tone="lavender" />
-              <Stat label="Khatam" value={t.khatam} hint="Target 2 kali khatam" tone="pink" icon={<Flower2 />} />
+              <Stat label="Konsistensi Tahunan" value={percent(t.consistency)} icon={<Check />} />
+              <Stat label="Target Ibadah Tercapai" value={num(t.done)} hint={`dari ${num(t.plan)}`} icon={<Sprout />} />
+              <Stat label="Halaman Qur’an" value={num(t.pages)} hint={`Sisa ${num(t.remaining)} hlm`} icon={<BookOpen />} tone="lavender" />
+              <Stat label="Khatam" value={t.khatam} tone="pink" icon={<Flower2 />} />
             </div>
 
             <div className="grid gap-3 sm:gap-4 xl:grid-cols-[1.4fr_1fr]">
               <motion.div
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="botanical rounded-[22px] border border-[#dbe5d6] p-3.5 sm:p-4"
+                className="botanical rounded-[20px] border border-[#dbe5d6] p-3.5 sm:p-4"
               >
                 <SectionTitle title="Taman Spiritual" />
                 <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-4">
@@ -407,9 +401,6 @@ export default function Spiritual(p: SpiritualPageProps) {
                     <PlantTile key={x.month} label={x.label} plant={x.plant} progress={x.progress} onClick={() => goMonth(x.month)} />
                   ))}
                 </div>
-                <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-                  Hari haid dan jeda yang dikecualikan tidak menurunkan konsistensi. Benih bukan kegagalan.
-                </p>
               </motion.div>
 
               <Card className="space-y-3 p-3 sm:p-4">
@@ -445,13 +436,10 @@ export default function Spiritual(p: SpiritualPageProps) {
                     </div>
                   ))}
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  Perkiraan hari efektif berdasarkan asumsi {p.settings.haid_days} hari haid per bulan.
-                </p>
               </Card>
             </div>
 
-            <div className="grid gap-3 sm:gap-4 xl:grid-cols-[1.5fr_1fr]">
+            <div className="grid gap-3 sm:gap-4 xl:grid-cols-[1.4fr_1fr]">
               <Card className="p-3 sm:p-4">
                 <SectionTitle title="Perkembangan Bulanan" />
                 <div className="graph-wrap mt-3 h-60">
@@ -519,6 +507,7 @@ export default function Spiritual(p: SpiritualPageProps) {
               <div className="w-44">
                 <SelectField
                   label="Filter status"
+                  className="h-10 text-sm"
                   value={filter}
                   onChange={setFilter}
                   options={[{ value: 'all', label: 'Semua hari' }, ...Object.entries(statuses).map(([value, label]) => ({ value, label }))]}
@@ -643,9 +632,6 @@ export default function Spiritual(p: SpiritualPageProps) {
                 <p className="p-6 text-center text-sm text-muted-foreground">Tidak ada hari dengan status tersebut.</p>
               )}
             </Card>
-            <Notice>
-              Pilih tanggal untuk mencentang ibadah. Status “Selesai dicatat” memasukkan hari ke konsistensi; haid dan jeda mengikuti pengecualian.
-            </Notice>
           </>
         )}
 
@@ -667,9 +653,9 @@ export default function Spiritual(p: SpiritualPageProps) {
         {tab === 'annual' && (
           <>
             <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-              <Stat label="Target tercapai" value={t.done} icon={<Check />} />
+              <Stat label="Target Tercapai" value={t.done} icon={<Check />} />
               <Stat label="Konsistensi" value={percent(t.consistency)} icon={<Sprout />} />
-              <Stat label="Halaman dibaca" value={num(t.pages)} icon={<BookOpen />} />
+              <Stat label="Halaman Dibaca" value={num(t.pages)} icon={<BookOpen />} />
               <Stat label="Khatam" value={t.khatam} icon={<Flower2 />} />
             </div>
             <ReflectionEditor

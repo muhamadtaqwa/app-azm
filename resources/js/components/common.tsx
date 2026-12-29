@@ -35,21 +35,27 @@ export function Stat({
   tone?: 'sage' | 'pink' | 'lavender' | 'cream';
 }) {
   const colors = {
-    sage: 'bg-[#e6efe3] text-[#496b4e]',
-    pink: 'bg-[#f5e5e4] text-[#a06c77]',
-    lavender: 'bg-[#ece7f5] text-[#7c6b95]',
-    cream: 'bg-[#f5eede] text-[#92805b]',
+    sage: 'text-[#496b4e]',
+    pink: 'text-[#a06c77]',
+    lavender: 'text-[#7c6b95]',
+    cream: 'text-[#92805b]',
   };
   return (
-    <Card className="min-w-0 p-2.5 sm:p-3.5">
-      <div className="flex items-center gap-2">
-        <span className={cn('grid size-7 shrink-0 place-items-center rounded-lg [&_svg]:size-4 sm:size-8 sm:rounded-xl sm:[&_svg]:size-[17px]', colors[tone])}>
-          {icon ?? <Leaf />}
-        </span>
-        <span className="text-xs font-semibold leading-tight text-muted-foreground sm:text-sm">{label}</span>
+    <Card className="relative min-w-0 overflow-hidden p-3 sm:p-4">
+      <span
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none absolute -bottom-3 -right-2.5 -rotate-12 opacity-[0.16] [&_svg]:size-16 [&_svg]:stroke-[1.6] sm:-bottom-4 sm:-right-3 sm:[&_svg]:size-20',
+          colors[tone],
+        )}
+      >
+        {icon ?? <Leaf />}
+      </span>
+      <div className="relative z-10 min-w-0">
+        <span className="block text-xs font-semibold leading-tight text-muted-foreground sm:text-sm">{label}</span>
+        <div className="type-value numeric mt-1.5 break-words sm:mt-2">{value}</div>
+        {hint && <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{hint}</p>}
       </div>
-      <div className="type-value numeric mt-1.5 break-words sm:mt-2">{value}</div>
-      {hint && <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{hint}</p>}
     </Card>
   );
 }
@@ -97,7 +103,7 @@ export function Notice({ children }: { children: ReactNode }) {
   return (
     <div className="flex items-start gap-2 rounded-xl bg-[#edf3e9] p-3 text-xs leading-relaxed text-[#45654b]">
       <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
-      {children}
+      <span className="min-w-0">{children}</span>
     </div>
   );
 }
