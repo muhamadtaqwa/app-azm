@@ -6,10 +6,10 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Download,
   Flower2,
   Leaf,
   Moon,
-  NotebookPen,
   Plus,
   Save,
   Sprout,
@@ -23,8 +23,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Modal } from '@/components/ui/dialog';
 import { Field, Input, SelectField, Textarea } from '@/components/ui/field';
 import { TabNav } from '@/components/ui/tabs';
-import { Heading, Notice, Progress, SectionTitle, Stat } from '@/components/common';
-import { CsvExportMenu } from '@/components/csv-export-menu';
+import { Notice, Progress, SectionTitle, Stat } from '@/components/common';
 import { ReflectionEditor } from '@/components/reflection-editor';
 import { cn, dateLabel, dayLabel, months, num, percent, plannerDate, statuses, todayInPlanner } from '@/lib/utils';
 import type { Plant, SpiritualMonth, SpiritualPageProps, Status, WorshipEntry } from '@/lib/types';
@@ -33,7 +32,7 @@ const SpiritualChart = lazy(() => import('@/components/spiritual-chart'));
 
 const gardenColumns = ['Bulan', 'Tanaman', 'Konsistensi', 'Target tercapai', 'Halaman', 'Haid / jeda'];
 const tabItems = [
-  { value: 'garden', label: 'Ringkasan Taman' },
+  { value: 'garden', label: 'Ringkasan' },
   { value: 'tracker', label: 'Ceklis Harian' },
   { value: 'reflection', label: 'Refleksi' },
 ];
@@ -274,9 +273,9 @@ function WorshipDialog({
   );
 }
 
-function MonthNavigator({ month, setMonth }: { month: number; setMonth: (n: number) => void }) {
+function MonthNavigator({ month, setMonth, className }: { month: number; setMonth: (n: number) => void; className?: string }) {
   return (
-    <div className="inline-flex h-10 items-center gap-1 rounded-xl border border-border bg-white px-1">
+    <div className={cn('inline-flex h-10 items-center gap-1 rounded-xl border border-border bg-white px-1', className)}>
       <Button variant="ghost" size="icon" className="size-8" disabled={month === 1} onClick={() => setMonth(month - 1)} aria-label="Bulan sebelumnya">
         <ChevronLeft />
       </Button>
@@ -333,7 +332,7 @@ export default function Spiritual(p: SpiritualPageProps) {
     setTab('tracker');
   };
   const rates = s.months.map((x) => ({
-    month: x.label.slice(0, 3),
+    month: x.label,
     Konsistensi: x.consistency === null ? null : Math.round(x.consistency * 1000) / 10,
     Progres: Math.round(x.progress * 1000) / 10,
   }));
@@ -355,18 +354,19 @@ export default function Spiritual(p: SpiritualPageProps) {
   return (
     <MotionConfig reducedMotion="user">
       <AppLayout title="Taman Ibadah">
-        <Heading
-          title="Taman Ibadah"
-          actionsClassName="max-sm:grid max-sm:w-full max-sm:grid-cols-[auto_minmax(0,1fr)]"
-          actions={
-            <>
-              <CsvExportMenu href="/export/spiritual" />
-              <Button onClick={() => setSelected(todayInPlanner(s.today))}>
-                <Plus /> Catat
-              </Button>
-            </>
-          }
-        />
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="type-page">Taman Ibadah</h1>
+          <div className="flex shrink-0 items-center gap-2">
+            <Button asChild size="icon" variant="outline">
+              <a href="/export/spiritual" aria-label="Unduh CSV" title="Unduh CSV">
+                <Download aria-hidden="true" />
+              </a>
+            </Button>
+            <Button size="icon" aria-label="Catat" title="Catat" onClick={() => setSelected(todayInPlanner(s.today))}>
+              <Plus aria-hidden="true" />
+            </Button>
+          </div>
+        </div>
         <TabNav value={tab === 'annual' ? 'reflection' : tab} onChange={setTab} items={tabItems} />
 
         {tab === 'garden' && (
@@ -491,9 +491,9 @@ export default function Spiritual(p: SpiritualPageProps) {
 
         {tab === 'tracker' && (
           <>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <MonthNavigator month={month} setMonth={setMonth} />
-              <div className="w-44">
+            <div className="grid gap-2 sm:flex sm:items-center sm:justify-between sm:gap-3">
+              <MonthNavigator month={month} setMonth={setMonth} className="max-sm:justify-between" />
+              <div className="min-w-0 sm:w-44">
                 <SelectField
                   label="Filter status"
                   className="h-10 text-sm"
@@ -505,18 +505,8 @@ export default function Spiritual(p: SpiritualPageProps) {
             </div>
             {monthlyStat(m)}
             <Card className="overflow-hidden">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4 sm:p-5">
-                <div className="flex items-center gap-3">
-                  <div className="grid size-11 place-items-center rounded-xl bg-[#e9efe2] text-2xl sm:size-14 sm:rounded-2xl sm:text-3xl">
-                    {m.plant.emoji}
-                  </div>
-                  <div>
-                    <h2 className="type-section">{m.label} 2027</h2>
-                  </div>
-                </div>
-                <Button variant="soft" onClick={() => setTab('reflection')}>
-                  <NotebookPen /> Refleksi Bulanan
-                </Button>
+              <div className="border-b border-border px-3 py-3 sm:px-5">
+                <h2 className="type-section">Catatan Harian</h2>
               </div>
               <div className="hidden xl:block">
                 <table className="table-basic">
@@ -585,34 +575,36 @@ export default function Spiritual(p: SpiritualPageProps) {
                       key={d}
                       onClick={() => setSelected(d)}
                       className={cn(
-                        'block w-full px-4 py-3 text-left hover:bg-muted',
+                        'block w-full px-3 py-2.5 text-left hover:bg-muted sm:px-4',
                         !future && status === 'haid' && 'bg-[#f2ecf7]',
                         !future && pause && 'bg-[#f9eff1]',
                       )}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <div>
-                          <div className="text-sm font-semibold">{dateLabel(d)}</div>
-                          <div className="text-xs text-muted-foreground">{dayLabel(d)}</div>
-                        </div>
-                        <StatusBadge status={status} future={future} />
-                        <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
-                      </div>
-                      <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs">
-                        <span className="flex items-center gap-1.5">
-                          <HabitIcon value={!!e?.night} excluded={prayerExcluded} />
-                          Malam
+                      <span className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold sm:text-sm">
+                          <time dateTime={d}>{dateLabel(d)}</time>
+                          <span className="text-[11px] font-medium text-muted-foreground sm:text-xs"> · {dayLabel(d)}</span>
                         </span>
-                        <span className="flex items-center gap-1.5">
+                        <span className="flex shrink-0 items-center gap-1 whitespace-nowrap">
+                          <StatusBadge status={status} future={future} />
+                          <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden="true" />
+                        </span>
+                      </span>
+                      <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:gap-x-3">
+                        <span className="flex items-center gap-1">
+                          <HabitIcon value={!!e?.night} excluded={prayerExcluded} />
+                          Tahajud
+                        </span>
+                        <span className="flex items-center gap-1">
                           <HabitIcon value={!!e?.duha} excluded={prayerExcluded} />
                           Duha
                         </span>
-                        <span className="flex items-center gap-1.5">
+                        <span className="flex items-center gap-1">
                           <HabitIcon value={!!e?.ratib} excluded={ratibExcluded} />
                           Ratib
                         </span>
-                        <span className="ml-auto font-semibold">{pause ? '—' : (e?.pages ?? '—')} hlm</span>
-                      </div>
+                        <span className="numeric ml-auto whitespace-nowrap font-semibold">{pause ? '—' : (e?.pages ?? '—')} hlm</span>
+                      </span>
                     </button>
                   );
                 })}
@@ -625,7 +617,7 @@ export default function Spiritual(p: SpiritualPageProps) {
         )}
 
         {(tab === 'reflection' || tab === 'annual') && (
-          <div role="group" aria-label="Periode refleksi" className="flex gap-2">
+          <div role="group" aria-label="Periode refleksi" className="grid grid-cols-2 gap-2">
             <Button aria-pressed={tab === 'reflection'} variant={tab === 'reflection' ? 'default' : 'outline'} onClick={() => setTab('reflection')}>
               Bulanan
             </Button>
@@ -637,7 +629,7 @@ export default function Spiritual(p: SpiritualPageProps) {
 
         {tab === 'reflection' && (
           <>
-            <MonthNavigator month={month} setMonth={setMonth} />
+            <MonthNavigator month={month} setMonth={setMonth} className="w-full justify-between" />
             {monthlyStat(m)}
             <ReflectionEditor
               key={`monthly-${month}`}

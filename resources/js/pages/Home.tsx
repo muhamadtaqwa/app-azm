@@ -1,12 +1,42 @@
-import { useState } from 'react';
-import { Link } from '@inertiajs/react';
-import { ArrowUpRight, BookOpen, CalendarCheck, ChevronLeft, ChevronRight, Coins, Plus, Wallet } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, usePage } from '@inertiajs/react';
+import { ArrowUpRight, BookOpen, CalendarCheck, ChevronLeft, ChevronRight, Coins, Wallet } from 'lucide-react';
 import AppLayout from '@/layouts/AppLayout';
 import { Progress, SectionTitle, Stat } from '@/components/common';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { cn, dateLabel, money, num, percent, plannerDate, statuses, todayInPlanner } from '@/lib/utils';
-import type { ExpenseMonth, HomeProps, SpiritualMonth } from '@/lib/types';
+import type { ExpenseMonth, HomeProps, SharedProps, SpiritualMonth } from '@/lib/types';
+
+const greetingDate = new Intl.DateTimeFormat('id-ID', { dateStyle: 'full', timeZone: 'Asia/Jakarta' });
+const greetingTime = new Intl.DateTimeFormat('id-ID', {
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Jakarta', timeZoneName: 'short',
+});
+
+function Greeting() {
+  const { auth } = usePage<SharedProps>().props;
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const minute = 60_000;
+    const timer = window.setTimeout(() => setNow(new Date()), minute - Date.now() % minute);
+    return () => window.clearTimeout(timer);
+  }, [now]);
+
+  return (
+    <div className="space-y-2 rounded-2xl bg-[#294e40] p-3.5 text-[#f6faf4]">
+      <h1 className="type-page wrap-break-word">Halo, {auth.user?.name ?? 'Sahabat'}</h1>
+      <div className="flex items-center justify-between gap-2 text-xs font-medium text-[#d4e6d8] sm:text-sm">
+        <time dateTime={now.toISOString()}>
+          {greetingDate.format(now)}
+        </time>
+        <time dateTime={now.toISOString()} className="numeric shrink-0 whitespace-nowrap">
+          {greetingTime.format(now)}
+        </time>
+      </div>
+    </div>
+  );
+}
 
 function trackerLink(month: number, day?: number) {
   return '/ibadah?tab=tracker&month=' + month + (day === undefined ? '' : '&day=' + day);
@@ -153,12 +183,7 @@ export default function Home({ spiritual, finance, goldTarget, worship }: HomePr
 
   return (
     <AppLayout title="Beranda" dashboard>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="type-page">Beranda</h1>
-        <Button asChild>
-          <Link href={trackerLink(todayMonth, Number(today.slice(8, 10)))}><Plus /> Catat</Link>
-        </Button>
-      </div>
+      <Greeting />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_17rem] 2xl:grid-cols-[minmax(0,1fr)_19rem]">
         <section aria-label="Ringkasan tahunan" className="order-1 grid grid-cols-2 gap-2.5 sm:col-span-2 lg:grid-cols-4 xl:col-span-1 xl:col-start-1 xl:row-start-1">

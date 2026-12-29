@@ -44,6 +44,7 @@ export function ReflectionEditor({
             <Textarea
               id={`reflection-${i}`}
               maxLength={5000}
+              className={kind !== 'finance' ? 'field-sizing-content supports-[field-sizing:content]:resize-none' : undefined}
               value={form.data.answers[i]}
               placeholder="Tuliskan dengan jujur dan lembut…"
               onChange={(e) =>

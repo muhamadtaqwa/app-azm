@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Link, router } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -7,11 +7,11 @@ import {
   ChevronLeft,
   ChevronRight,
   Coins,
+  Download,
   Landmark,
   Pencil,
   Plus,
   ReceiptText,
-  Settings2,
   Shield,
   ShoppingBag,
   Trash2,
@@ -21,9 +21,7 @@ import AppLayout from '@/layouts/AppLayout';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { SelectField } from '@/components/ui/field';
-import { TabNav } from '@/components/ui/tabs';
-import { Empty, Heading, Progress, SectionTitle, Stat } from '@/components/common';
-import { CsvExportMenu } from '@/components/csv-export-menu';
+import { Empty, Progress, SectionTitle, Stat } from '@/components/common';
 import { LedgerDialog, type LedgerDraft } from '@/components/ledger-dialog';
 import { ReflectionEditor } from '@/components/reflection-editor';
 import { catLabel, cn, dateLabel, getWeek, kinds, money, months, percent, todayInPlanner } from '@/lib/utils';
@@ -162,23 +160,20 @@ export default function Finance(p: FinancePageProps) {
 
   return (
     <AppLayout title="Keuangan">
-      <Heading
-        title="Keuangan Pribadi"
-        actions={
-          <>
-            <CsvExportMenu href="/export/finance" />
-            <Button variant="outline" asChild>
-              <Link href="/pengaturan">
-                <Settings2 /> Anggaran
-              </Link>
-            </Button>
-            <Button onClick={() => open('expense')} aria-label="Catat transaksi" title="Catat transaksi">
-              <Plus /> Catat
-            </Button>
-          </>
-        }
-      />
-      <TabNav value={tab} onChange={setTab} items={tabs} />
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="type-page">Keuangan</h1>
+        <div className="flex shrink-0 items-center gap-2">
+          <Button asChild size="icon" variant="outline">
+            <a href="/export/finance" aria-label="Unduh CSV" title="Unduh CSV">
+              <Download aria-hidden="true" />
+            </a>
+          </Button>
+          <Button size="icon" aria-label="Catat transaksi" title="Catat transaksi" onClick={() => open('expense')}>
+            <Plus aria-hidden="true" />
+          </Button>
+        </div>
+      </div>
+      <SelectField label="Bagian Keuangan" className="h-10 text-sm font-semibold" value={tab} onChange={setTab} options={tabs} />
 
       {tab === 'overview' && (
         <>
