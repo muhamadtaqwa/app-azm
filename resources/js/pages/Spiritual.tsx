@@ -365,6 +365,7 @@ export default function Spiritual(p: SpiritualPageProps) {
       <AppLayout title="Taman Ibadah">
         <Heading
           title="Taman Ibadah"
+          actionsClassName="max-sm:grid max-sm:w-full max-sm:grid-cols-3 max-sm:[&>*]:px-2"
           actions={
             <>
               <Button variant="outline" asChild>

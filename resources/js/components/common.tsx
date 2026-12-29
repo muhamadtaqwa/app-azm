@@ -3,11 +3,11 @@ import { CheckCircle2, Inbox, Leaf } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Card } from '@/components/ui/card';
 
-export function Heading({ title, actions }: { title: string; actions?: ReactNode }) {
+export function Heading({ title, actions, actionsClassName }: { title: string; actions?: ReactNode; actionsClassName?: string }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-2 sm:gap-3">
       <h1 className="type-page">{title}</h1>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className={cn('flex flex-wrap items-center gap-2', actionsClassName)}>{actions}</div>}
     </div>
   );
 }
