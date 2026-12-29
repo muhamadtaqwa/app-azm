@@ -1,0 +1,3 @@
+import {createInertiaApp} from '@inertiajs/react';import {createRoot} from 'react-dom/client';import {MotionConfig} from 'motion/react';import {resolvePageComponent} from 'laravel-vite-plugin/inertia-helpers';import type {ComponentType} from 'react';
+import { appName } from '@/lib/app-name';
+createInertiaApp({title:(title)=>`${title} | ${appName}`,resolve:name=>resolvePageComponent(`./pages/${name}.tsx`,import.meta.glob<ComponentType>('./pages/**/*.tsx')),setup({el,App,props}){createRoot(el).render(<MotionConfig reducedMotion="user"><App {...props}/></MotionConfig>)},progress:{color:'#83a789'}});

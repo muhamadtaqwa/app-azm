@@ -1,0 +1,16 @@
+import { clsx, type ClassValue } from 'clsx';
+import { twMerge } from 'tailwind-merge';
+export const cn=(...inputs:ClassValue[])=>twMerge(clsx(inputs));
+export const months=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+export const money=(n:number)=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n);
+export const num=(n:number)=>new Intl.NumberFormat('id-ID').format(n);
+export const percent=(n:number|null)=>n===null?'—':new Intl.NumberFormat('id-ID',{style:'percent',maximumFractionDigits:1}).format(n);
+export const dateLabel=(date:string)=>new Intl.DateTimeFormat('id-ID',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(date.slice(0,10)+'T00:00:00Z'));
+export const dayLabel=(date:string)=>new Intl.DateTimeFormat('id-ID',{weekday:'long',timeZone:'UTC'}).format(new Date(date+'T00:00:00Z'));
+export const plannerDate = (month: number, day: number) => '2027-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+export const todayInPlanner=(date:string)=>date<'2027-01-01'?'2027-01-01':date>'2027-12-31'?'2027-12-31':date;
+export const getWeek=(date:string)=>Math.max(1,Math.min(52,Math.floor((Date.parse(date.slice(0,10))-Date.parse('2027-01-01'))/86400000/7)+1));
+export const statuses={draft:'Belum dicatat',done:'Selesai dicatat',haid:'Haid',pause:'Jeda'} as const;
+export const categories={income:{allowance:'Uang saku',extra:'Pemasukan tambahan'},expense:{fuel:'Bensin',lunch:'Makan siang',snack:'Jajan dan camilan',other:'Lainnya'},personal_transfer:{personal:'Dana kebutuhan pribadi'},gold_transfer:{gold:'Tabungan emas'},reserve_transfer:{reserve:'Dana cadangan'},personal_expense:{skincare:'Skincare',makeup:'Makeup',clothes:'Pakaian',other:'Lainnya'},reserve_use:{reserve:'Penggunaan cadangan'}} as const;
+export const kinds={income:'Pemasukan',expense:'Pengeluaran konsumsi',personal_transfer:'Setoran dana pribadi',gold_transfer:'Setoran emas',reserve_transfer:'Setoran cadangan',personal_expense:'Pengeluaran dana pribadi',reserve_use:'Penggunaan cadangan'} as const;
+export const catLabel=(k: keyof typeof categories,c:string)=>(categories[k] as Record<string,string>)[c]??c;
