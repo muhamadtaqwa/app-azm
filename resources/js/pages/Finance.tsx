@@ -1,15 +1,533 @@
-const ledgerColumns = ["Tanggal", "Minggu", "Kategori", "Rincian", "Nominal", "Keterangan", "Aksi"];
-const personalColumns = ["Bulan", "Saldo awal", "Setoran", "Skincare", "Makeup", "Pakaian", "Lainnya", "Saldo akhir"];
-const reserveColumns = ["Minggu", "Tanggal", "Setoran emas", "Akumulasi emas", "Setoran cadangan", "Penggunaan", "Saldo cadangan", "Target emas"];
-const summaryColumns = ["Bulan", "Pemasukan", "Pengeluaran", "Setor pribadi", "Setor emas", "Setor cadangan", "Kas akhir", "Saldo total", "Evaluasi"];
-import {useEffect,useState} from 'react';import {Link,router} from '@inertiajs/react';import {ArrowDownLeft,ArrowUpRight,Wallet,Coins,ShoppingBag,Shield,Plus,Download,Settings2,ChevronLeft,ChevronRight,Pencil,Trash2,CalendarDays,ReceiptText,Landmark} from 'lucide-react';import {BarChart,Bar,XAxis,YAxis,CartesianGrid,Tooltip,ResponsiveContainer,Legend} from 'recharts';import AppLayout from '@/layouts/AppLayout';import {Button} from '@/components/ui/button';import {Card} from '@/components/ui/card';import {SelectField} from '@/components/ui/field';import {TabNav} from '@/components/ui/tabs';import {Heading,SectionTitle,Stat,Progress,Empty,Notice} from '@/components/common';import {LedgerDialog,type LedgerDraft} from '@/components/ledger-dialog';import {ReflectionEditor} from '@/components/reflection-editor';import {money,num,percent,cn,months,dateLabel,getWeek,todayInPlanner,kinds,catLabel} from '@/lib/utils';import type {FinancePageProps,LedgerEntry,Kind,FinanceWeek} from '@/lib/types';
-const tabs=[{value:'overview',label:'Dashboard'},{value:'income',label:'Pemasukan'},{value:'weekly',label:'Pengeluaran mingguan'},{value:'personal',label:'Dana kebutuhan pribadi'},{value:'savings',label:'Emas & cadangan'},{value:'recap',label:'Rekap bulanan & tahunan'}];
-function Transactions({entries,onEdit,title='Riwayat transaksi'}:{entries:LedgerEntry[];onEdit:(e:LedgerEntry)=>void;title?:string}){return <Card className="p-4 sm:p-5"><SectionTitle title={title}/>{entries.length===0?<div className="mt-4"><Empty text="Belum ada transaksi" detail="Catatan baru akan otomatis terhubung ke rekap."/></div>:<div className="mt-3 report"><table className="table-basic"><thead><tr>{ledgerColumns.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{entries.map(e=><tr key={e.id}><td data-label={ledgerColumns[0]}>{dateLabel(e.date)}</td><td data-label={ledgerColumns[1]}>{getWeek(e.date)}</td><td data-label={ledgerColumns[2]}><div className="font-semibold">{catLabel(e.kind,e.category)}</div><div className="text-xs text-muted-foreground">{kinds[e.kind]}</div></td><td data-label={ledgerColumns[3]} className="max-w-[180px] whitespace-normal">{e.detail||'—'}</td><td data-label={ledgerColumns[4]} className="numeric font-semibold">{money(e.amount)}</td><td data-label={ledgerColumns[5]} className="max-w-[180px] whitespace-normal text-muted-foreground">{e.note||'—'}</td><td data-label={ledgerColumns[6]}><div className="flex gap-1"><Button size="icon" variant="ghost" aria-label="Edit transaksi" onClick={()=>onEdit(e)}><Pencil/></Button><Button size="icon" variant="ghost" className="text-destructive" aria-label="Hapus transaksi" onClick={()=>{if(confirm('Hapus transaksi ini? Saldo dan rekap akan diperbarui.'))router.delete('/keuangan/transaksi/'+e.id,{preserveScroll:true})}}><Trash2/></Button></div></td></tr>)}</tbody></table></div>}</Card>}
-export default function Finance(p:FinancePageProps){const f=p.finance,t=f.totals,s=p.settings,date=todayInPlanner(p.today);const [tab,setTab]=useState(tabs.some(x=>x.value===p.initialTab)?p.initialTab!:'overview');const [week,setWeek]=useState(getWeek(date));const [evaluation,setEvaluation]=useState(1);const [draft,setDraft]=useState<LedgerDraft|null>(null);useEffect(()=>{if(p.initialTab&&tabs.some(t=>t.value===p.initialTab))setTab(p.initialTab)},[p.initialTab]);const w=f.weeks[week-1];const open=(kind:Kind,amount?:number,category?:string,at=date)=>setDraft({kind,date:at,amount,category});const edit=(entry:LedgerEntry)=>setDraft({kind:entry.kind,date:entry.date,entry});const budget=[{label:'Bensin',budget:s.budget_fuel,actual:w.fuel,kind:'expense' as Kind,category:'fuel'},{label:'Makan siang (3 hari)',budget:s.budget_lunch,actual:w.lunch,kind:'expense' as Kind,category:'lunch'},{label:'Jajan dan camilan',budget:s.budget_snack,actual:w.snack,kind:'expense' as Kind,category:'snack'},{label:'Dana kebutuhan pribadi',budget:s.budget_personal,actual:w.personal_transfer,kind:'personal_transfer' as Kind,category:'personal'},{label:'Tabungan emas',budget:s.budget_gold,actual:w.gold_transfer,kind:'gold_transfer' as Kind,category:'gold'},{label:'Dana cadangan',budget:s.budget_reserve,actual:w.reserve_transfer,kind:'reserve_transfer' as Kind,category:'reserve'}];const chart=f.months.map(m=>({month:m.label.slice(0,3),Pemasukan:m.income,Pengeluaran:m.expense}));const incomeEntries=p.ledger.filter(x=>x.kind==='income');const personalEntries=p.ledger.filter(x=>x.kind==='personal_transfer'||x.kind==='personal_expense');const savings=p.ledger.filter(x=>['gold_transfer','reserve_transfer','reserve_use'].includes(x.kind));const weekEntries=p.ledger.filter(x=>getWeek(x.date)===week);const topStats=<div className="grid grid-cols-2 gap-3 xl:grid-cols-4"><Stat label="Total pemasukan" value={money(t.income)} icon={<ArrowDownLeft/>}/><Stat label="Pengeluaran konsumsi" value={money(t.expense)} icon={<ArrowUpRight/>} tone="pink"/><Stat label="Saldo kas bebas" value={money(t.cash)} icon={<Wallet/>} tone="cream"/><Stat label="Total saldo semua dana" value={money(t.total_balance)} icon={<Landmark/>} tone="lavender"/></div>;
-return <AppLayout title="Keuangan"><Heading title="Personal Finance Planner" actions={<><Button variant="outline" asChild><a href="/export/finance"><Download/> CSV</a></Button><Button variant="outline" asChild><Link href="/pengaturan"><Settings2/> Anggaran</Link></Button><Button onClick={()=>open('expense')}><Plus/> Transaksi</Button></>}/><TabNav value={tab} onChange={setTab} items={tabs}/>
-{tab==='overview'&&<>{topStats}<div className="grid gap-4 md:grid-cols-3"><Stat label="Dana kebutuhan pribadi" value={money(t.personal_balance)} hint="Saldo setelah penggunaan" icon={<ShoppingBag/>} tone="pink"/><Stat label="Tabungan emas" value={money(t.gold_balance)} hint={`Target ${money(s.gold_target)}`} icon={<Coins/>} tone="cream"/><Stat label="Dana cadangan" value={money(t.reserve_balance)} icon={<Shield/>} tone="sage"/></div><div className="grid gap-4 sm:gap-5 xl:grid-cols-[1.35fr_1fr]"><Card className="p-3.5 sm:p-5"><SectionTitle title="Arus keuangan"/><div className="mt-4 h-64 graph-wrap"><ResponsiveContainer width="100%" height="100%"><BarChart data={chart}><CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#e4e9df"/><XAxis dataKey="month" tick={{fontSize:11}} axisLine={false} tickLine={false}/><YAxis tickFormatter={v=>v>=1000000?`${(v/1000000).toFixed(1)}jt`:`${v/1000}rb`} tick={{fontSize:11}} axisLine={false} tickLine={false}/><Tooltip formatter={v=>money(Number(v))}/><Legend/><Bar dataKey="Pemasukan" fill="#8baa8e" radius={[4,4,0,0]}/><Bar dataKey="Pengeluaran" fill="#d6a5ae" radius={[4,4,0,0]}/></BarChart></ResponsiveContainer></div></Card><Card className="space-y-4 p-3.5 sm:space-y-5 sm:p-5"><SectionTitle title="Target tabungan emas"/><div className="subtle-pink rounded-2xl p-3.5 sm:p-5"><div className="flex items-center gap-2 text-sm text-muted-foreground"><Coins className="size-4"/> Akumulasi setoran</div><div className="type-value numeric mt-2">{money(t.gold_balance)}</div><div className="mt-2 text-sm text-muted-foreground">dari {money(s.gold_target)}</div></div><div className="flex justify-between text-sm font-semibold"><span>Pencapaian</span><span>{percent(t.gold_progress)}</span></div><Progress value={t.gold_progress} tone="pink"/><p className="text-xs text-muted-foreground">Sisa target {money(t.gold_remaining)}</p><Button className="w-full" variant="soft" onClick={()=>open('gold_transfer',s.budget_gold)}><Plus/> Setor tabungan</Button></Card></div><Card className="p-3.5 sm:p-5"><SectionTitle title="Rencana anggaran mingguan" action={<Button size="sm" variant="outline" onClick={()=>setTab('weekly')}>Lihat 52 minggu</Button>}/><div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{budget.map(b=><div key={b.category} className="rounded-xl border border-border bg-[#fcfdf9] p-3"><div className="text-xs text-muted-foreground">{b.label}</div><div className="mt-1 font-semibold numeric">{money(b.budget)}</div></div>)}</div><div className="mt-4 flex flex-wrap justify-between gap-2 text-sm font-semibold"><span>Total anggaran {money(t.budget_total)}</span><span>Sisa anggaran {money(s.weekly_allowance-t.budget_total)}</span></div></Card><Notice>Setoran ke dana khusus tidak termasuk pengeluaran konsumsi. Saldo total = kas bebas + saldo dana pribadi + emas + cadangan.</Notice></>}
-{tab==='income'&&<><div className="grid grid-cols-2 gap-3"><Stat label="Total pemasukan" value={money(t.income)} icon={<ArrowDownLeft/>}/><Stat label="Rencana uang saku mingguan" value={money(s.weekly_allowance)} icon={<Wallet/>}/></div><div className="flex flex-wrap gap-2"><Button onClick={()=>open('income',s.weekly_allowance,'allowance')}><Plus/> Catat uang saku</Button><Button variant="outline" onClick={()=>open('income',undefined,'extra')}><Plus/> Pemasukan tambahan</Button></div><Transactions entries={incomeEntries} onEdit={edit} title="Pemasukan"/></>}
-{tab==='weekly'&&<><div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-2"><Button size="icon" variant="outline" aria-label="Minggu sebelumnya" disabled={week===1} onClick={()=>setWeek(week-1)}><ChevronLeft/></Button><div className="w-40"><SelectField label="Minggu" value={String(week)} onChange={v=>setWeek(Number(v))} options={f.weeks.map(x=>({value:String(x.week),label:`Minggu ${x.week}`}))}/></div><Button size="icon" variant="outline" aria-label="Minggu berikutnya" disabled={week===52} onClick={()=>setWeek(week+1)}><ChevronRight/></Button></div><span className="flex items-center gap-2 text-sm text-muted-foreground"><CalendarDays className="size-4"/>{dateLabel(w.start)} – {dateLabel(w.end)}</span></div><div className="grid grid-cols-2 gap-3"><Stat label="Pemasukan minggu ini" value={money(w.income)} icon={<ArrowDownLeft/>}/><Stat label="Pengeluaran konsumsi" value={money(w.expense)} icon={<ReceiptText/>} tone="pink"/></div><Card className="p-3.5 sm:p-5"><SectionTitle title={`Anggaran minggu ${week}`} action={<Button variant="outline" onClick={()=>open('income',s.weekly_allowance,'allowance',w.start)}><Plus/> Uang saku</Button>}/><div className="mt-4 space-y-3">{budget.map(b=>{const over=b.actual>b.budget;return <div key={b.category} className={cn('rounded-xl border p-3',over?'border-[#e6bdc4] bg-[#fcf1f2]':'border-border bg-[#fdfefb]')}><div className="flex flex-wrap items-center justify-between gap-2"><div><div className="text-sm font-semibold">{b.label}</div><div className="text-xs text-muted-foreground">Anggaran {money(b.budget)} · Aktual {money(b.actual)}</div></div><div className="flex items-center gap-2"><span className={cn('text-xs font-semibold numeric',over?'text-destructive':'text-primary')}>{over?'Lebih ': 'Sisa '}{money(Math.abs(b.budget-b.actual))}</span><Button size="sm" variant="outline" onClick={()=>open(b.kind,undefined,b.category,w.start)}><Plus/> Catat</Button></div></div><div className="mt-2"><Progress value={b.budget?b.actual/b.budget:b.actual?1:0} tone={over?'pink':'sage'}/></div></div>})}{w.other>0&&<p className="rounded-xl bg-[#fcf1f2] p-3 text-xs text-destructive">Pengeluaran lainnya tanpa anggaran: {money(w.other)}</p>}</div></Card><Transactions entries={weekEntries} onEdit={edit} title={`Transaksi minggu ${week}`}/><p className="text-xs text-muted-foreground">Minggu dimulai 1 Januari. Minggu ke-52 mencakup 24–31 Desember agar seluruh 365 hari tercatat.</p></>}
-{tab==='personal'&&<><div className="grid grid-cols-2 gap-3 xl:grid-cols-3"><Stat label="Saldo dana pribadi" value={money(t.personal_balance)} icon={<ShoppingBag/>} tone="pink"/><Stat label="Total setoran" value={money(t.personal_transfer)} icon={<ArrowDownLeft/>}/><Stat label="Penggunaan" value={money(t.personal_expense)} icon={<ArrowUpRight/>} tone="cream"/></div><div className="flex flex-wrap gap-2"><Button onClick={()=>open('personal_transfer',s.budget_personal)}><Plus/> Setor dana pribadi</Button><Button variant="outline" onClick={()=>open('personal_expense')}><Plus/> Catat kebutuhan pribadi</Button></div><Card className="p-3.5 sm:p-5"><SectionTitle title="Saldo dana pribadi per bulan"/><div className="mt-4 report"><table className="table-basic"><thead><tr>{personalColumns.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{f.months.map(m=><tr key={m.month}><td data-label={personalColumns[0]} className="font-semibold">{m.label}</td>{[m.personal_start,m.personal_transfer,m.skincare,m.makeup,m.clothes,m.personal_other,m.personal_balance].map((x,i)=><td data-label={personalColumns[i + 1]} key={i} className={cn('numeric',i===6?'font-semibold':'',x<0?'text-destructive':'')}>{money(x)}</td>)}</tr>)}</tbody></table></div></Card><Transactions entries={personalEntries} onEdit={edit}/></>}
-{tab==='savings'&&<><div className="grid grid-cols-2 gap-3 xl:grid-cols-3"><Stat label="Saldo tabungan emas" value={money(t.gold_balance)} icon={<Coins/>} tone="cream"/><Stat label="Saldo cadangan" value={money(t.reserve_balance)} icon={<Shield/>}/><Stat label="Target emas" value={percent(t.gold_progress)} hint={money(s.gold_target)} icon={<Coins/>} tone="pink"/></div><Card className="p-3.5 sm:p-5"><div className="flex items-center justify-between gap-3 text-sm font-semibold"><span>Pencapaian target emas</span><span>{percent(t.gold_progress)}</span></div><div className="mt-3"><Progress value={t.gold_progress} tone="pink"/></div><p className="mt-2 text-xs text-muted-foreground">Sisa target: {money(t.gold_remaining)}</p></Card><div className="flex flex-wrap gap-2"><Button onClick={()=>open('gold_transfer',s.budget_gold)}><Plus/> Setoran emas</Button><Button variant="outline" onClick={()=>open('reserve_transfer',s.budget_reserve)}><Plus/> Setoran cadangan</Button><Button variant="outline" onClick={()=>open('reserve_use')}><Plus/> Gunakan cadangan</Button></div><Card className="p-3.5 sm:p-5"><SectionTitle title="Akumulasi emas & cadangan"/><div className="mt-4 report weekly-report"><table className="table-basic"><thead className="sticky top-0"><tr>{reserveColumns.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{f.weeks.map(x=><tr key={x.week}><td data-label={reserveColumns[0]}>{x.week}</td><td data-label={reserveColumns[1]}>{dateLabel(x.start)}</td>{[x.gold_transfer,x.gold_balance,x.reserve_transfer,x.reserve_use,x.reserve_balance].map((v,i)=><td data-label={reserveColumns[i + 2]} key={i} className="numeric">{money(v)}</td>)}<td data-label={reserveColumns[7]}>{percent(x.gold_progress)}</td></tr>)}</tbody></table></div></Card><Transactions entries={savings} onEdit={edit}/></>}
-{tab==='recap'&&<>{topStats}<Card className="p-3.5 sm:p-5"><SectionTitle title="Rekap Januari–Desember"/><div className="mt-4 report"><table className="table-basic"><thead><tr>{summaryColumns.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{f.months.map(m=><tr key={m.month}><td data-label={summaryColumns[0]} className="font-semibold">{m.label}</td>{[m.income,m.expense,m.personal_transfer,m.gold_transfer,m.reserve_transfer,m.cash,m.total_balance].map((v,i)=><td data-label={summaryColumns[i + 1]} className={cn('numeric',v<0?'text-destructive':'')} key={i}>{money(v)}</td>)}<td data-label={summaryColumns[8]}><button className="text-primary font-semibold hover:underline" onClick={()=>setEvaluation(m.month)}>{p.reflections.some(r=>r.kind==='finance'&&r.period===m.month&&r.answers[0])?'Edit evaluasi':'Tulis evaluasi'}</button></td></tr>)}</tbody></table></div></Card><div className="w-44"><SelectField label="Bulan evaluasi" value={String(evaluation)} onChange={v=>setEvaluation(Number(v))} options={months.map((m,i)=>({value:String(i+1),label:m}))}/></div><ReflectionEditor key={`finance-${evaluation}`} kind="finance" period={evaluation} title={`Evaluasi keuangan ${months[evaluation-1]}`} questions={['Apa yang berjalan baik? Pengeluaran apa yang ingin saya evaluasi untuk bulan berikutnya?']} existing={p.reflections.find(r=>r.kind==='finance'&&r.period===evaluation)}/></>}{draft&&<LedgerDialog key={draft.entry?.id??draft.kind+draft.date} draft={draft} onClose={()=>setDraft(null)}/>}</AppLayout>}
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { Link, router } from '@inertiajs/react';
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Coins,
+  Download,
+  Landmark,
+  Pencil,
+  Plus,
+  ReceiptText,
+  Settings2,
+  Shield,
+  ShoppingBag,
+  Trash2,
+  Wallet,
+} from 'lucide-react';
+import AppLayout from '@/layouts/AppLayout';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { SelectField } from '@/components/ui/field';
+import { TabNav } from '@/components/ui/tabs';
+import { Empty, Heading, Notice, Progress, SectionTitle, Stat } from '@/components/common';
+import { LedgerDialog, type LedgerDraft } from '@/components/ledger-dialog';
+import { ReflectionEditor } from '@/components/reflection-editor';
+import { catLabel, cn, dateLabel, getWeek, kinds, money, months, percent, todayInPlanner } from '@/lib/utils';
+import type { FinancePageProps, Kind, LedgerEntry } from '@/lib/types';
+
+const FinanceChart = lazy(() => import('@/components/finance-chart'));
+
+const ledgerColumns = ['Tanggal', 'Minggu', 'Kategori', 'Rincian', 'Nominal', 'Keterangan', 'Aksi'];
+const personalColumns = ['Bulan', 'Saldo awal', 'Setoran', 'Skincare', 'Makeup', 'Pakaian', 'Lainnya', 'Saldo akhir'];
+const reserveColumns = ['Minggu', 'Tanggal', 'Setoran emas', 'Akumulasi emas', 'Setoran cadangan', 'Penggunaan', 'Saldo cadangan', 'Target emas'];
+const summaryColumns = ['Bulan', 'Pemasukan', 'Pengeluaran', 'Setor pribadi', 'Setor emas', 'Setor cadangan', 'Kas akhir', 'Saldo total', 'Evaluasi'];
+const tabs = [
+  { value: 'overview', label: 'Ringkasan' },
+  { value: 'income', label: 'Pemasukan' },
+  { value: 'weekly', label: 'Pengeluaran Mingguan' },
+  { value: 'personal', label: 'Dana Pribadi' },
+  { value: 'savings', label: 'Tabungan Emas' },
+  { value: 'recap', label: 'Rekap Keuangan' },
+];
+
+function Transactions({
+  entries,
+  onEdit,
+  title = 'Riwayat Transaksi',
+}: {
+  entries: LedgerEntry[];
+  onEdit: (e: LedgerEntry) => void;
+  title?: string;
+}) {
+  return (
+    <Card className="p-4 sm:p-5">
+      <SectionTitle title={title} />
+      {entries.length === 0 ? (
+        <div className="mt-4">
+          <Empty text="Belum ada transaksi" detail="Catatan baru akan otomatis terhubung ke rekap." />
+        </div>
+      ) : (
+        <div className="report mt-3">
+          <table className="table-basic">
+            <thead>
+              <tr>
+                {ledgerColumns.map((label) => (
+                  <th key={label} scope="col">{label}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {entries.map((e) => (
+                <tr key={e.id}>
+                  <td data-label={ledgerColumns[0]}>{dateLabel(e.date)}</td>
+                  <td data-label={ledgerColumns[1]}>{getWeek(e.date)}</td>
+                  <td data-label={ledgerColumns[2]}>
+                    <div className="font-semibold">{catLabel(e.kind, e.category)}</div>
+                    <div className="text-xs text-muted-foreground">{kinds[e.kind]}</div>
+                  </td>
+                  <td data-label={ledgerColumns[3]} className="max-w-[180px] whitespace-normal">{e.detail || '—'}</td>
+                  <td data-label={ledgerColumns[4]} className="numeric font-semibold">{money(e.amount)}</td>
+                  <td data-label={ledgerColumns[5]} className="max-w-[180px] whitespace-normal text-muted-foreground">{e.note || '—'}</td>
+                  <td data-label={ledgerColumns[6]}>
+                    <div className="flex gap-1">
+                      <Button size="icon" variant="ghost" aria-label="Edit transaksi" onClick={() => onEdit(e)}>
+                        <Pencil />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="text-destructive"
+                        aria-label="Hapus transaksi"
+                        onClick={() => {
+                          if (confirm('Hapus transaksi ini? Saldo dan rekap akan diperbarui.')) {
+                            router.delete('/keuangan/transaksi/' + e.id, { preserveScroll: true });
+                          }
+                        }}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+export default function Finance(p: FinancePageProps) {
+  const f = p.finance;
+  const t = f.totals;
+  const s = p.settings;
+  const date = todayInPlanner(p.today);
+  const [tab, setTab] = useState(tabs.some((x) => x.value === p.initialTab) ? p.initialTab : 'overview');
+  const [week, setWeek] = useState(getWeek(date));
+  const [evaluation, setEvaluation] = useState(1);
+  const [draft, setDraft] = useState<LedgerDraft | null>(null);
+
+  useEffect(() => {
+    if (p.initialTab && tabs.some((item) => item.value === p.initialTab)) {
+      setTab(p.initialTab);
+    }
+  }, [p.initialTab]);
+
+  const w = f.weeks[week - 1];
+  const budgetRemaining = s.weekly_allowance - t.budget_total;
+  const open = (kind: Kind, amount?: number, category?: string, at = date) =>
+    setDraft({ kind, date: at, amount, category });
+  const edit = (entry: LedgerEntry) => setDraft({ kind: entry.kind, date: entry.date, entry });
+  const budget = [
+    { label: 'Bensin', budget: s.budget_fuel, actual: w.fuel, kind: 'expense' as Kind, category: 'fuel' },
+    { label: 'Makan siang (3 hari)', budget: s.budget_lunch, actual: w.lunch, kind: 'expense' as Kind, category: 'lunch' },
+    { label: 'Jajan dan camilan', budget: s.budget_snack, actual: w.snack, kind: 'expense' as Kind, category: 'snack' },
+    { label: 'Dana kebutuhan pribadi', budget: s.budget_personal, actual: w.personal_transfer, kind: 'personal_transfer' as Kind, category: 'personal' },
+    { label: 'Tabungan emas', budget: s.budget_gold, actual: w.gold_transfer, kind: 'gold_transfer' as Kind, category: 'gold' },
+    { label: 'Dana cadangan', budget: s.budget_reserve, actual: w.reserve_transfer, kind: 'reserve_transfer' as Kind, category: 'reserve' },
+  ];
+  const chart = f.months.map((m) => ({
+    month: m.label.slice(0, 3),
+    Pemasukan: m.income,
+    Pengeluaran: m.expense,
+  }));
+  const incomeEntries = p.ledger.filter((x) => x.kind === 'income');
+  const personalEntries = p.ledger.filter((x) => x.kind === 'personal_transfer' || x.kind === 'personal_expense');
+  const savings = p.ledger.filter((x) => ['gold_transfer', 'reserve_transfer', 'reserve_use'].includes(x.kind));
+  const weekEntries = p.ledger.filter((x) => getWeek(x.date) === week);
+
+  const topStats = (
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <Stat label="Total pemasukan" value={money(t.income)} icon={<ArrowDownLeft />} />
+      <Stat label="Pengeluaran konsumsi" value={money(t.expense)} icon={<ArrowUpRight />} tone="pink" />
+      <Stat label="Saldo kas bebas" value={money(t.cash)} icon={<Wallet />} tone="cream" />
+      <Stat label="Total saldo semua dana" value={money(t.total_balance)} icon={<Landmark />} tone="lavender" />
+    </div>
+  );
+
+  return (
+    <AppLayout title="Keuangan">
+      <Heading
+        title="Keuangan Pribadi"
+        actions={
+          <>
+            <Button variant="outline" asChild>
+              <a href="/export/finance">
+                <Download /> CSV
+              </a>
+            </Button>
+            <Button variant="outline" asChild>
+              <Link href="/pengaturan">
+                <Settings2 /> Anggaran
+              </Link>
+            </Button>
+            <Button onClick={() => open('expense')}>
+              <Plus /> Transaksi
+            </Button>
+          </>
+        }
+      />
+      <TabNav value={tab} onChange={setTab} items={tabs} />
+
+      {tab === 'overview' && (
+        <>
+          {topStats}
+          <div className="grid gap-4 md:grid-cols-3">
+            <Stat label="Dana kebutuhan pribadi" value={money(t.personal_balance)} hint="Saldo setelah penggunaan" icon={<ShoppingBag />} tone="pink" />
+            <Stat label="Tabungan emas" value={money(t.gold_balance)} hint={`Target ${money(s.gold_target)}`} icon={<Coins />} tone="cream" />
+            <Stat label="Dana cadangan" value={money(t.reserve_balance)} icon={<Shield />} tone="sage" />
+          </div>
+          <div className="grid gap-4 sm:gap-5 xl:grid-cols-[1.35fr_1fr]">
+            <Card className="p-3.5 sm:p-5">
+              <SectionTitle title="Arus Keuangan" />
+              <div className="graph-wrap mt-4 h-64">
+                <Suspense fallback={<div className="grid h-full place-items-center text-xs text-muted-foreground">Memuat grafik…</div>}>
+                  <FinanceChart data={chart} />
+                </Suspense>
+              </div>
+            </Card>
+            <Card className="space-y-4 p-3.5 sm:space-y-5 sm:p-5">
+              <SectionTitle title="Target Emas" />
+              <div className="subtle-pink rounded-2xl p-3.5 sm:p-5">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Coins className="size-4" /> Akumulasi setoran
+                </div>
+                <div className="type-value numeric mt-2">{money(t.gold_balance)}</div>
+                <div className="mt-2 text-sm text-muted-foreground">dari {money(s.gold_target)}</div>
+              </div>
+              <div className="flex justify-between text-sm font-semibold">
+                <span>Pencapaian</span>
+                <span>{percent(t.gold_progress)}</span>
+              </div>
+              <Progress value={t.gold_progress} tone="pink" />
+              <p className="text-xs text-muted-foreground">Sisa target {money(t.gold_remaining)}</p>
+              <Button className="w-full" variant="soft" onClick={() => open('gold_transfer', s.budget_gold)}>
+                <Plus /> Setor tabungan
+              </Button>
+            </Card>
+          </div>
+          <Card className="p-3.5 sm:p-5">
+            <SectionTitle
+              title="Anggaran Mingguan"
+              action={
+                <Button size="sm" variant="outline" onClick={() => setTab('weekly')}>
+                  Lihat 52 minggu
+                </Button>
+              }
+            />
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {budget.map((b) => (
+                <div key={b.category} className="rounded-xl border border-border bg-[#fcfdf9] p-3">
+                  <div className="text-xs text-muted-foreground">{b.label}</div>
+                  <div className="numeric mt-1 font-semibold">{money(b.budget)}</div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 flex flex-wrap justify-between gap-2 text-sm font-semibold">
+              <span className="numeric">Total anggaran {money(t.budget_total)}</span>
+              <span className={cn('numeric', budgetRemaining < 0 && 'text-destructive')}>
+                Sisa anggaran {money(budgetRemaining)}
+              </span>
+            </div>
+          </Card>
+          <Notice>
+            Setoran ke dana khusus tidak termasuk pengeluaran konsumsi. Saldo total = kas bebas + saldo dana pribadi + emas + cadangan.
+          </Notice>
+        </>
+      )}
+
+      {tab === 'income' && (
+        <>
+          <div className="grid grid-cols-2 gap-3">
+            <Stat label="Total pemasukan" value={money(t.income)} icon={<ArrowDownLeft />} />
+            <Stat label="Rencana uang saku mingguan" value={money(s.weekly_allowance)} icon={<Wallet />} />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => open('income', s.weekly_allowance, 'allowance')}>
+              <Plus /> Catat uang saku
+            </Button>
+            <Button variant="outline" onClick={() => open('income', undefined, 'extra')}>
+              <Plus /> Pemasukan tambahan
+            </Button>
+          </div>
+          <Transactions entries={incomeEntries} onEdit={edit} title="Pemasukan" />
+        </>
+      )}
+
+      {tab === 'weekly' && (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Button size="icon" variant="outline" aria-label="Minggu sebelumnya" disabled={week === 1} onClick={() => setWeek(week - 1)}>
+                <ChevronLeft />
+              </Button>
+              <div className="w-40">
+                <SelectField
+                  label="Minggu"
+                  value={String(week)}
+                  onChange={(v) => setWeek(Number(v))}
+                  options={f.weeks.map((x) => ({ value: String(x.week), label: `Minggu ${x.week}` }))}
+                />
+              </div>
+              <Button size="icon" variant="outline" aria-label="Minggu berikutnya" disabled={week === 52} onClick={() => setWeek(week + 1)}>
+                <ChevronRight />
+              </Button>
+            </div>
+            <span className="flex items-center gap-2 text-sm text-muted-foreground">
+              <CalendarDays className="size-4" />
+              {dateLabel(w.start)} – {dateLabel(w.end)}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Stat label="Pemasukan minggu ini" value={money(w.income)} icon={<ArrowDownLeft />} />
+            <Stat label="Pengeluaran konsumsi" value={money(w.expense)} icon={<ReceiptText />} tone="pink" />
+          </div>
+          <Card className="p-3.5 sm:p-5">
+            <SectionTitle
+              title="Anggaran Mingguan"
+              action={
+                <Button variant="outline" onClick={() => open('income', s.weekly_allowance, 'allowance', w.start)}>
+                  <Plus /> Uang saku
+                </Button>
+              }
+            />
+            <p className="mt-1 text-xs text-muted-foreground">Minggu {week}</p>
+            <div className="mt-4 space-y-3">
+              {budget.map((b) => {
+                const over = b.actual > b.budget;
+                return (
+                  <div
+                    key={b.category}
+                    className={cn('rounded-xl border p-3', over ? 'border-[#e6bdc4] bg-[#fcf1f2]' : 'border-border bg-[#fdfefb]')}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <div className="text-sm font-semibold">{b.label}</div>
+                        <div className="text-xs text-muted-foreground">
+                          Anggaran {money(b.budget)} · Aktual {money(b.actual)}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className={cn('numeric text-xs font-semibold', over ? 'text-destructive' : 'text-primary')}>
+                          {over ? 'Lebih ' : 'Sisa '}
+                          {money(Math.abs(b.budget - b.actual))}
+                        </span>
+                        <Button size="sm" variant="outline" onClick={() => open(b.kind, undefined, b.category, w.start)}>
+                          <Plus /> Catat
+                        </Button>
+                      </div>
+                    </div>
+                    <div className="mt-2">
+                      <Progress value={b.budget ? b.actual / b.budget : b.actual ? 1 : 0} tone={over ? 'pink' : 'sage'} />
+                    </div>
+                  </div>
+                );
+              })}
+              {w.other > 0 && (
+                <p className="rounded-xl bg-[#fcf1f2] p-3 text-xs text-destructive">
+                  Pengeluaran lainnya tanpa anggaran: {money(w.other)}
+                </p>
+              )}
+            </div>
+          </Card>
+          <Transactions entries={weekEntries} onEdit={edit} title="Transaksi Mingguan" />
+          <p className="text-xs text-muted-foreground">
+            Minggu dimulai 1 Januari. Minggu ke-52 mencakup 24–31 Desember agar seluruh 365 hari tercatat.
+          </p>
+        </>
+      )}
+
+      {tab === 'personal' && (
+        <>
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
+            <Stat label="Saldo dana pribadi" value={money(t.personal_balance)} icon={<ShoppingBag />} tone="pink" />
+            <Stat label="Total setoran" value={money(t.personal_transfer)} icon={<ArrowDownLeft />} />
+            <Stat label="Penggunaan" value={money(t.personal_expense)} icon={<ArrowUpRight />} tone="cream" />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => open('personal_transfer', s.budget_personal)}>
+              <Plus /> Setor dana pribadi
+            </Button>
+            <Button variant="outline" onClick={() => open('personal_expense')}>
+              <Plus /> Catat kebutuhan pribadi
+            </Button>
+          </div>
+          <Card className="p-3.5 sm:p-5">
+            <SectionTitle title="Saldo Pribadi" />
+            <div className="report mt-4">
+              <table className="table-basic">
+                <thead>
+                  <tr>
+                    {personalColumns.map((label) => (
+                      <th key={label} scope="col">{label}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {f.months.map((m) => (
+                    <tr key={m.month}>
+                      <td data-label={personalColumns[0]} className="font-semibold">{m.label}</td>
+                      {[m.personal_start, m.personal_transfer, m.skincare, m.makeup, m.clothes, m.personal_other, m.personal_balance].map((x, i) => (
+                        <td
+                          data-label={personalColumns[i + 1]}
+                          key={i}
+                          className={cn('numeric', i === 6 && 'font-semibold', x < 0 && 'text-destructive')}
+                        >
+                          {money(x)}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+          <Transactions entries={personalEntries} onEdit={edit} />
+        </>
+      )}
+
+      {tab === 'savings' && (
+        <>
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
+            <Stat label="Saldo tabungan emas" value={money(t.gold_balance)} icon={<Coins />} tone="cream" />
+            <Stat label="Saldo cadangan" value={money(t.reserve_balance)} icon={<Shield />} />
+            <Stat label="Target emas" value={percent(t.gold_progress)} hint={money(s.gold_target)} icon={<Coins />} tone="pink" />
+          </div>
+          <Card className="p-3.5 sm:p-5">
+            <div className="flex items-center justify-between gap-3 text-sm font-semibold">
+              <span>Pencapaian target emas</span>
+              <span>{percent(t.gold_progress)}</span>
+            </div>
+            <div className="mt-3">
+              <Progress value={t.gold_progress} tone="pink" />
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">Sisa target: {money(t.gold_remaining)}</p>
+          </Card>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => open('gold_transfer', s.budget_gold)}>
+              <Plus /> Setoran emas
+            </Button>
+            <Button variant="outline" onClick={() => open('reserve_transfer', s.budget_reserve)}>
+              <Plus /> Setoran cadangan
+            </Button>
+            <Button variant="outline" onClick={() => open('reserve_use')}>
+              <Plus /> Gunakan cadangan
+            </Button>
+          </div>
+          <Card className="p-3.5 sm:p-5">
+            <SectionTitle title="Tabungan Emas" />
+            <div className="report weekly-report mt-4">
+              <table className="table-basic">
+                <thead className="sticky top-0">
+                  <tr>
+                    {reserveColumns.map((label) => (
+                      <th key={label} scope="col">{label}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {f.weeks.map((x) => (
+                    <tr key={x.week}>
+                      <td data-label={reserveColumns[0]}>{x.week}</td>
+                      <td data-label={reserveColumns[1]}>{dateLabel(x.start)}</td>
+                      {[x.gold_transfer, x.gold_balance, x.reserve_transfer, x.reserve_use, x.reserve_balance].map((v, i) => (
+                        <td
+                          data-label={reserveColumns[i + 2]}
+                          key={i}
+                          className={cn('numeric', v < 0 && 'text-destructive')}
+                        >
+                          {money(v)}
+                        </td>
+                      ))}
+                      <td data-label={reserveColumns[7]}>{percent(x.gold_progress)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+          <Transactions entries={savings} onEdit={edit} />
+        </>
+      )}
+
+      {tab === 'recap' && (
+        <>
+          {topStats}
+          <Card className="p-3.5 sm:p-5">
+            <SectionTitle title="Rekap Tahunan" />
+            <div className="report mt-4">
+              <table className="table-basic">
+                <thead>
+                  <tr>
+                    {summaryColumns.map((label) => (
+                      <th key={label} scope="col">{label}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {f.months.map((m) => (
+                    <tr key={m.month}>
+                      <td data-label={summaryColumns[0]} className="font-semibold">{m.label}</td>
+                      {[m.income, m.expense, m.personal_transfer, m.gold_transfer, m.reserve_transfer, m.cash, m.total_balance].map((v, i) => (
+                        <td
+                          data-label={summaryColumns[i + 1]}
+                          className={cn('numeric', v < 0 && 'text-destructive')}
+                          key={i}
+                        >
+                          {money(v)}
+                        </td>
+                      ))}
+                      <td data-label={summaryColumns[8]}>
+                        <button
+                          className="font-semibold text-primary hover:underline"
+                          onClick={() => setEvaluation(m.month)}
+                        >
+                          {p.reflections.some((r) => r.kind === 'finance' && r.period === m.month && r.answers[0])
+                            ? 'Edit evaluasi'
+                            : 'Tulis evaluasi'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+          <div className="w-44">
+            <SelectField
+              label="Bulan evaluasi"
+              value={String(evaluation)}
+              onChange={(v) => setEvaluation(Number(v))}
+              options={months.map((m, i) => ({ value: String(i + 1), label: m }))}
+            />
+          </div>
+          <ReflectionEditor
+            key={`finance-${evaluation}`}
+            kind="finance"
+            period={evaluation}
+            title="Evaluasi Keuangan"
+            questions={[`Bulan ${months[evaluation - 1]} — Apa yang berjalan baik? Pengeluaran apa yang ingin saya evaluasi untuk bulan berikutnya?`]}
+            existing={p.reflections.find((r) => r.kind === 'finance' && r.period === evaluation)}
+          />
+        </>
+      )}
+
+      {draft && <LedgerDialog key={draft.entry?.id ?? draft.kind + draft.date} draft={draft} onClose={() => setDraft(null)} />}
+    </AppLayout>
+  );
+}

@@ -62,12 +62,17 @@ class PlannerController extends Controller
         $now = now('Asia/Jakarta');
         $defaultMonth = $now->year === Planner::YEAR ? $now->month : 1;
 
+        $tab = $request->query('tab', 'garden');
+        if (! in_array($tab, ['garden', 'tracker', 'reflection', 'annual'], true)) {
+            $tab = 'garden';
+        }
+
         return Inertia::render('Spiritual', [
             'settings' => $settings,
             'worship' => $worship,
             'spiritual' => Planner::spiritual($worship, $settings, $now->toDateString()),
             'reflections' => $this->reflections($user->id, ['monthly', 'annual']),
-            'initialTab' => $request->query('tab', 'garden'),
+            'initialTab' => $tab,
             'initialMonth' => max(1, min(12, (int) $request->query('month', $defaultMonth))),
         ]);
     }
@@ -79,13 +84,18 @@ class PlannerController extends Controller
         $ledger = $this->ledgerQuery($user->id)
             ->get(['id', 'date', 'kind', 'category', 'amount', 'detail', 'note'])->toArray();
 
+        $tab = $request->query('tab', 'overview');
+        if (! in_array($tab, ['overview', 'income', 'weekly', 'personal', 'savings', 'recap'], true)) {
+            $tab = 'overview';
+        }
+
         return Inertia::render('Finance', [
             'settings' => $settings,
             'ledger' => $ledger,
             'finance' => Planner::finance($ledger, $settings),
             'reflections' => $this->reflections($user->id, ['finance']),
             'today' => now('Asia/Jakarta')->toDateString(),
-            'initialTab' => $request->query('tab', 'overview'),
+            'initialTab' => $tab,
         ]);
     }
 
@@ -116,6 +126,19 @@ class PlannerController extends Controller
     public function worshipSave(Request $r)
     {
         $v = $r->validate(['date' => 'required|date_format:Y-m-d|after_or_equal:2027-01-01|before_or_equal:2027-12-31', 'night' => 'required|boolean', 'duha' => 'required|boolean', 'ratib' => 'required|boolean', 'skip_ratib' => 'required|boolean', 'pages' => 'nullable|integer|min:0|max:100000', 'status' => ['required', Rule::in(['draft', 'done', 'haid', 'pause'])], 'note' => 'nullable|string|max:2000']);
+        if ($v['status'] === 'pause') {
+            $v['night'] = false;
+            $v['duha'] = false;
+            $v['ratib'] = false;
+            $v['skip_ratib'] = false;
+            $v['pages'] = null;
+        } elseif ($v['status'] === 'haid') {
+            $v['night'] = false;
+            $v['duha'] = false;
+        }
+        if ($v['skip_ratib']) {
+            $v['ratib'] = false;
+        }
         WorshipEntry::updateOrCreate(['user_id' => $r->user()->id, 'date' => $v['date']], $v);
 
         return back()->with('success', 'Catatan ibadah tersimpan.');
@@ -123,6 +146,7 @@ class PlannerController extends Controller
 
     public function worshipDelete(Request $r, string $date)
     {
+        abort_unless(preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1, 404);
         WorshipEntry::where('user_id', $r->user()->id)->where('date', $date)->delete();
 
         return back()->with('success', 'Catatan hari tersebut dihapus.');
@@ -145,7 +169,7 @@ class PlannerController extends Controller
             throw ValidationException::withMessages(['category' => 'Kategori tidak sesuai jenis transaksi.']);
         }
 
-return $v;
+        return $v;
     }
 
     public function ledgerCreate(Request $r)

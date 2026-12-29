@@ -24,7 +24,7 @@ function Calendar({ month, today, worship, changeMonth }: {
 
   return (
     <Card className="p-3.5 sm:p-4">
-      <SectionTitle title="Kalender ibadah" />
+      <SectionTitle title="Kalender Ibadah" />
       <div className="mt-2 flex items-center justify-between gap-1">
         <Button variant="ghost" size="icon" aria-label="Bulan sebelumnya" disabled={month.month === 1} onClick={() => changeMonth(month.month - 1)}>
           <ChevronLeft />
@@ -76,7 +76,7 @@ function Activity({ month }: { month: SpiritualMonth }) {
 
   return (
     <Card className="space-y-4 p-3.5 sm:p-4">
-      <SectionTitle title="Hari ibadah" action={
+      <SectionTitle title="Hari Ibadah" action={
         <Link href={trackerLink(month.month)} className="inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-primary hover:underline">
           {month.label} <ArrowUpRight className="size-3.5" aria-hidden="true" />
         </Link>
@@ -169,7 +169,7 @@ export default function Home({ spiritual, finance, goldTarget, worship }: HomePr
           <Calendar month={spiritual.months[month - 1]} today={spiritual.today} worship={worship} changeMonth={setMonth} />
           <section className="rounded-2xl bg-[#294e40] p-4 text-[#f6faf4]">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="type-section">Target emas</h2>
+              <h2 className="type-section">Target Emas</h2>
               <Link href="/keuangan?tab=savings" aria-label="Buka tabungan emas" className="grid size-9 place-items-center rounded-lg hover:bg-white/10">
                 <ArrowUpRight className="size-4" aria-hidden="true" />
               </Link>
@@ -186,7 +186,7 @@ export default function Home({ spiritual, finance, goldTarget, worship }: HomePr
           </div>
 
           <Card className="p-3.5 sm:p-4">
-            <SectionTitle title="Taman spiritual" action={
+            <SectionTitle title="Taman Spiritual" action={
               <Link href="/ibadah" className="inline-flex min-h-9 items-center gap-1 text-xs font-semibold text-primary hover:underline">
                 Lihat taman <ArrowUpRight className="size-3.5" aria-hidden="true" />
               </Link>

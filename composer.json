@@ -1,6 +1,6 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "ruang/2027",
+    "name": "nae-saenghwal/planner",
     "type": "project",
     "description": "Personal spiritual and finance planner for 2027",
     "keywords": [
