@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import {
   CartesianGrid,
   Legend,
@@ -8,7 +9,6 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { percent } from '@/lib/utils';
 
 export type SpiritualChartDatum = {
   month: string;
@@ -16,56 +16,52 @@ export type SpiritualChartDatum = {
   Progres: number;
 };
 
+function useNarrowViewport(): boolean {
+  const [narrow, setNarrow] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 639px)').matches : false,
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)');
+    const onChange = (e: MediaQueryListEvent) => setNarrow(e.matches);
+    setNarrow(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  return narrow;
+}
+
 export default function SpiritualChart({ data }: { data: SpiritualChartDatum[] }) {
+  const narrow = useNarrowViewport();
+
   return (
     <ResponsiveContainer width="100%" height="100%">
-      <LineChart data={data} margin={{ top: 8, right: 12, bottom: 4, left: 0 }}>
+      <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: narrow ? 4 : 0 }}>
         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e6ebe2" />
         <XAxis
           dataKey="month"
+          tickFormatter={(value) => String(value).slice(0, 3)}
           interval={0}
-          height={26}
-          tickMargin={8}
-          tickFormatter={(month: string) => month.slice(0, 3)}
-          tick={{ fontSize: 9, fill: '#65756b' }}
+          angle={narrow ? -40 : 0}
+          textAnchor={narrow ? 'end' : 'middle'}
+          height={narrow ? 34 : 26}
+          tick={{ fontSize: narrow ? 10 : 11, dy: narrow ? 2 : 0 }}
           axisLine={false}
           tickLine={false}
         />
         <YAxis
-          width={34}
+          width={narrow ? 34 : 38}
           domain={[0, 100]}
-          ticks={[0, 25, 50, 75, 100]}
           unit="%"
-          tickMargin={4}
-          tick={{ fontSize: 10, fill: '#65756b' }}
+          tick={{ fontSize: narrow ? 10 : 11 }}
           axisLine={false}
           tickLine={false}
         />
-        <Tooltip
-          formatter={(value) => percent(Number(value) / 100)}
-          contentStyle={{ borderRadius: 12, borderColor: '#e3e8de', fontSize: 12 }}
-        />
-        <Legend iconSize={16} wrapperStyle={{ fontSize: 12 }} />
-        <Line
-          type="monotone"
-          dataKey="Konsistensi"
-          stroke="#4e7c5b"
-          strokeWidth={3}
-          dot={{ r: 2.5, fill: '#4e7c5b', strokeWidth: 0 }}
-          activeDot={{ r: 4 }}
-          legendType="plainline"
-          connectNulls={false}
-        />
-        <Line
-          type="monotone"
-          dataKey="Progres"
-          stroke="#9674b1"
-          strokeWidth={2}
-          strokeDasharray="5 4"
-          dot={false}
-          activeDot={{ r: 4 }}
-          legendType="plainline"
-        />
+        <Tooltip formatter={(value) => `${value}%`} />
+        <Legend wrapperStyle={{ fontSize: 12, paddingTop: narrow ? 2 : 6 }} />
+        <Line type="monotone" dataKey="Konsistensi" stroke="#4e7c5b" strokeWidth={2.5} connectNulls={false} />
+        <Line type="monotone" dataKey="Progres" stroke="#b49bc9" strokeWidth={2.5} />
       </LineChart>
     </ResponsiveContainer>
   );

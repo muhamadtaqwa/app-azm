@@ -152,7 +152,7 @@ export default function Finance(p: FinancePageProps) {
     { label: 'Dana cadangan', budget: s.budget_reserve, actual: w.reserve_transfer, kind: 'reserve_transfer' as Kind, category: 'reserve' },
   ];
   const chart = f.months.map((m) => ({
-    month: m.label.slice(0, 3),
+    month: m.label,
     Pemasukan: m.income,
     Pengeluaran: m.expense,
   }));
@@ -227,12 +227,12 @@ export default function Finance(p: FinancePageProps) {
             </Card>
             <Card className="space-y-3 p-3 sm:p-4">
               <SectionTitle title="Target Emas" />
-              <div className="subtle-pink rounded-2xl p-3.5 sm:p-5">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Coins className="size-4" /> Terkumpul
+              <div className="subtle-pink rounded-2xl p-3.5 sm:p-4">
+                <div className="text-xs font-semibold text-muted-foreground sm:text-sm">Terkumpul</div>
+                <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+                  <div className="type-value numeric">{money(t.gold_balance)}</div>
+                  <div className="numeric text-xs text-muted-foreground">dari {money(s.gold_target)}</div>
                 </div>
-                <div className="type-value numeric mt-2">{money(t.gold_balance)}</div>
-                <div className="mt-2 text-sm text-muted-foreground">dari {money(s.gold_target)}</div>
               </div>
               <div className="flex justify-between text-sm font-semibold">
                 <span>Pencapaian</span>
