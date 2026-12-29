@@ -24,7 +24,8 @@ import { SelectField } from '@/components/ui/field';
 import { Empty, Progress, SectionTitle, Stat } from '@/components/common';
 import { LedgerDialog, type LedgerDraft } from '@/components/ledger-dialog';
 import { ReflectionEditor } from '@/components/reflection-editor';
-import { catLabel, cn, dateLabel, getWeek, kinds, money, months, percent, todayInPlanner } from '@/lib/utils';
+import { ReportPeriod, type ReportPeriodValue } from '@/components/report-period';
+import { catLabel, cn, dateLabel, kinds, money, months, percent, plannerDate, weekStart } from '@/lib/utils';
 import type { FinancePageProps, Kind, LedgerEntry } from '@/lib/types';
 
 const FinanceChart = lazy(() => import('@/components/finance-chart'));
@@ -88,7 +89,7 @@ function Transactions({
               {entries.map((e) => (
                 <tr key={e.id}>
                   <td data-label={ledgerColumns[0]}>{dateLabel(e.date)}</td>
-                  <td data-label={ledgerColumns[1]}>{getWeek(e.date)}</td>
+                  <td data-label={ledgerColumns[1]}>{dateLabel(weekStart(e.date))}</td>
                   <td data-label={ledgerColumns[2]}>
                     <div className="font-semibold">{catLabel(e.kind, e.category)}</div>
                     <div className="text-xs text-muted-foreground">{kinds[e.kind]}</div>
@@ -129,46 +130,57 @@ function Transactions({
 export default function Finance(p: FinancePageProps) {
   const f = p.finance;
   const t = f.totals;
-  const s = p.settings;
-  const date = todayInPlanner(p.today);
-  const currentWeek = getWeek(date);
+  const date = p.today;
+  const currentWeek = weekStart(date);
+  const weekIndex = Math.max(0, f.weeks.findIndex(item => item.start === (p.initialWeek ?? currentWeek)));
   const [tab, setTab] = useState(p.initialTab);
-  const [week, setWeek] = useState(currentWeek);
-  const [evaluation, setEvaluation] = useState(1);
+  const [evaluation, setEvaluation] = useState(p.initialMonth);
+  const [reportPeriod, setReportPeriod] = useState<ReportPeriodValue>('monthly');
   const [draft, setDraft] = useState<LedgerDraft | null>(null);
 
   useEffect(() => {
     setTab(p.initialTab);
-  }, [p.initialTab]);
+    setEvaluation(p.initialMonth);
+  }, [p.initialTab, p.year, p.initialMonth]);
 
   const section = sections.find(({ value, views }) => value === tab || views?.some((view) => view.value === tab)) ?? sections[0];
   const isGoldView = tab === 'savings';
   const fundColumns = isGoldView ? goldColumns : reserveColumns;
   const fundTitle = isGoldView ? 'Tabungan Emas' : 'Dana Cadangan';
-  const w = f.weeks[week - 1];
-  const budgetRemaining = s.weekly_allowance - t.budget_total;
+  const w = f.weeks[weekIndex];
+  const selectedMonth = f.months[evaluation - 1];
+  const budgetRemaining = t.weekly_allowance - t.budget_total;
   const addTransaction = () => setDraft({
     kind: transactionKindsByView[tab] ?? 'expense',
-    date: tab === 'weekly' && week !== currentWeek ? w.start : date,
+    date: tab === 'weekly' ? (w.start === currentWeek ? date : w.start)
+      : tab === 'recap' || String(p.year) !== date.slice(0, 4)
+        ? plannerDate(p.year, evaluation, 1) : date,
   });
+  const changeWeek = (delta: number) => {
+    const next = f.weeks[weekIndex + delta];
+    const monday = new Date(w.start + 'T00:00:00Z');
+    monday.setUTCDate(monday.getUTCDate() + delta * 7);
+    router.get('/keuangan', { year: next ? p.year : p.year + delta, tab: 'weekly', week: next?.start ?? monday.toISOString().slice(0, 10) }, { preserveScroll: true });
+  };
   const edit = (entry: LedgerEntry) => setDraft({ kind: entry.kind, date: entry.date, entry });
   const budget = [
-    { label: 'Bensin', budget: s.budget_fuel, actual: w.fuel },
-    { label: 'Makan siang (3 hari)', budget: s.budget_lunch, actual: w.lunch },
-    { label: 'Jajan dan camilan', budget: s.budget_snack, actual: w.snack },
-    { label: 'Dana kebutuhan pribadi', budget: s.budget_personal, actual: w.personal_transfer },
-    { label: 'Tabungan emas', budget: s.budget_gold, actual: w.gold_transfer },
-    { label: 'Dana cadangan', budget: s.budget_reserve, actual: w.reserve_transfer },
+    { label: 'Bensin', budget: w.budget.budget_fuel, actual: w.fuel },
+    { label: 'Makan siang (3 hari)', budget: w.budget.budget_lunch, actual: w.lunch },
+    { label: 'Jajan dan camilan', budget: w.budget.budget_snack, actual: w.snack },
+    { label: 'Dana kebutuhan pribadi', budget: w.budget.budget_personal, actual: w.personal_transfer },
+    { label: 'Tabungan emas', budget: w.budget.budget_gold, actual: w.gold_transfer },
+    { label: 'Dana cadangan', budget: w.budget.budget_reserve, actual: w.reserve_transfer },
   ];
   const chart = f.months.map((m) => ({
     month: m.label,
     Pemasukan: m.income,
     Pengeluaran: m.expense,
   }));
-  const incomeEntries = p.ledger.filter((x) => x.kind === 'income');
-  const personalEntries = p.ledger.filter((x) => x.kind === 'personal_transfer' || x.kind === 'personal_expense');
-  const fundEntries = p.ledger.filter(({ kind }) => isGoldView ? kind === 'gold_transfer' : kind === 'reserve_transfer' || kind === 'reserve_use');
-  const weekEntries = p.ledger.filter((x) => getWeek(x.date) === week);
+  const yearEntries = p.ledger.filter(entry => Number(entry.date.slice(0, 4)) === p.year);
+  const incomeEntries = yearEntries.filter((x) => x.kind === 'income');
+  const personalEntries = yearEntries.filter((x) => x.kind === 'personal_transfer' || x.kind === 'personal_expense');
+  const fundEntries = yearEntries.filter(({ kind }) => isGoldView ? kind === 'gold_transfer' : kind === 'reserve_transfer' || kind === 'reserve_use');
+  const weekEntries = p.ledger.filter((x) => x.date >= w.start && x.date <= w.end);
 
   const topStats = (
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -194,7 +206,12 @@ export default function Finance(p: FinancePageProps) {
           </Button>
         </div>
       </div>
-      <SelectField label="Bagian Keuangan" className="h-10 text-sm font-semibold" value={section.value} onChange={setTab} options={sections} />
+      <div className="grid grid-cols-[1fr_auto] gap-2">
+        <SelectField label="Bagian Keuangan" className="h-10 text-sm font-semibold" value={section.value} onChange={setTab} options={sections} />
+        <SelectField label="Tahun keuangan" className="h-10 text-sm" value={String(p.year)}
+          options={p.years.map(year => ({ value: String(year), label: String(year) }))}
+          onChange={year => router.get('/keuangan', { year, tab, month: evaluation })} />
+      </div>
       {section.views && (
         <div
           role="group"
@@ -240,7 +257,7 @@ export default function Finance(p: FinancePageProps) {
                 <div className="text-xs font-semibold text-muted-foreground sm:text-sm">Terkumpul</div>
                 <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
                   <div className="type-value numeric">{money(t.gold_balance)}</div>
-                  <div className="numeric text-xs text-muted-foreground">dari {money(s.gold_target)}</div>
+                  <div className="numeric text-xs text-muted-foreground">dari {money(t.gold_target)}</div>
                 </div>
               </div>
               <div className="flex justify-between text-sm font-semibold">
@@ -274,7 +291,7 @@ export default function Finance(p: FinancePageProps) {
         <>
           <div className="grid grid-cols-2 gap-3">
             <Stat label="Total Pemasukan" value={money(t.income)} icon={<ArrowDownLeft />} />
-            <Stat label="Rencana Uang Saku Mingguan" value={money(s.weekly_allowance)} icon={<Wallet />} />
+            <Stat label="Rencana Uang Saku Mingguan" value={money(t.weekly_allowance)} icon={<Wallet />} />
           </div>
           <Transactions entries={incomeEntries} onEdit={edit} title="Pemasukan" />
         </>
@@ -284,13 +301,13 @@ export default function Finance(p: FinancePageProps) {
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <Button size="icon" variant="outline" aria-label="Minggu sebelumnya" disabled={week === 1} onClick={() => setWeek(week - 1)}>
+              <Button size="icon" variant="outline" aria-label="Minggu sebelumnya" disabled={p.year === 1 && weekIndex === 0} onClick={() => changeWeek(-1)}>
                 <ChevronLeft />
               </Button>
               <span className="inline-flex h-10 min-w-[7.5rem] items-center justify-center rounded-xl border border-border bg-white px-3 text-sm font-semibold" aria-live="polite">
-                Minggu {week}
+                Minggu {w.week}
               </span>
-              <Button size="icon" variant="outline" aria-label="Minggu berikutnya" disabled={week === 52} onClick={() => setWeek(week + 1)}>
+              <Button size="icon" variant="outline" aria-label="Minggu berikutnya" disabled={p.year === 9998 && weekIndex === f.weeks.length - 1} onClick={() => changeWeek(1)}>
                 <ChevronRight />
               </Button>
             </div>
@@ -305,7 +322,7 @@ export default function Finance(p: FinancePageProps) {
           </div>
           <Card className="p-3 sm:p-4">
             <SectionTitle title="Anggaran Mingguan" />
-            <p className="mt-1 text-xs text-muted-foreground">Minggu {week}</p>
+            <p className="mt-1 text-xs text-muted-foreground">Minggu {w.week} · Rencana uang saku {money(w.budget.weekly_allowance)}</p>
             <div className="mt-4 space-y-3">
               {budget.map((b) => {
                 const over = b.actual > b.budget;
@@ -390,7 +407,7 @@ export default function Finance(p: FinancePageProps) {
             <>
               <div className="grid grid-cols-2 gap-3">
                 <Stat label="Saldo Tabungan Emas" value={money(t.gold_balance)} icon={<Coins />} tone="cream" />
-                <Stat label="Target Emas" value={percent(t.gold_progress)} hint={money(s.gold_target)} icon={<Coins />} tone="pink" />
+                <Stat label="Target Emas" value={percent(t.gold_progress)} hint={money(t.gold_target)} icon={<Coins />} tone="pink" />
               </div>
               <Card className="p-3 sm:p-4">
                 <div className="flex items-center justify-between gap-3 text-sm font-semibold">
@@ -425,7 +442,7 @@ export default function Finance(p: FinancePageProps) {
                 </thead>
                 <tbody>
                   {f.weeks.map((x) => (
-                    <tr key={x.week}>
+                    <tr key={x.start}>
                       <td data-label={fundColumns[0]}>{x.week}</td>
                       <td data-label={fundColumns[1]}>{dateLabel(x.start)}</td>
                       {(isGoldView ? [x.gold_transfer, x.gold_balance] : [x.reserve_transfer, x.reserve_use, x.reserve_balance]).map((v, i) => (
@@ -450,9 +467,12 @@ export default function Finance(p: FinancePageProps) {
 
       {tab === 'recap' && (
         <>
+          <ReportPeriod value={reportPeriod} onChange={setReportPeriod} />
+          {reportPeriod === 'annual' ? <>
           {topStats}
           <Card className="p-3 sm:p-4">
-            <SectionTitle title="Rekap Tahunan" />
+            <SectionTitle title={`Rekap Tahunan ${p.year}`} />
+            <p className="mt-2 text-sm text-muted-foreground">Saldo awal {money(t.opening_balance)} · Saldo akhir {money(t.total_balance)}</p>
             <div className="report mt-4">
               <table className="table-basic">
                 <thead>
@@ -465,7 +485,9 @@ export default function Finance(p: FinancePageProps) {
                 <tbody>
                   {f.months.map((m) => (
                     <tr key={m.month}>
-                      <td data-label={summaryColumns[0]} className="font-semibold">{m.label}</td>
+                      <td data-label={summaryColumns[0]}>
+                        <button className="font-semibold text-primary hover:underline" onClick={() => { setEvaluation(m.month); setReportPeriod('monthly'); }}>{m.label}</button>
+                      </td>
                       {[m.income, m.expense, m.personal_transfer, m.gold_transfer, m.reserve_transfer, m.cash, m.total_balance].map((v, i) => (
                         <td
                           data-label={summaryColumns[i + 1]}
@@ -478,7 +500,7 @@ export default function Finance(p: FinancePageProps) {
                       <td data-label={summaryColumns[8]}>
                         <button
                           className="font-semibold text-primary hover:underline"
-                          onClick={() => setEvaluation(m.month)}
+                          onClick={() => { setEvaluation(m.month); setReportPeriod('monthly'); }}
                         >
                           {p.reflections.some((r) => r.kind === 'finance' && r.period === m.month && r.answers[0])
                             ? 'Edit evaluasi'
@@ -491,22 +513,52 @@ export default function Finance(p: FinancePageProps) {
               </table>
             </div>
           </Card>
-          <div className="w-44">
+          </> : <>
             <SelectField
-              label="Bulan evaluasi"
+              label="Bulan rekap"
+              className="h-10 text-sm"
               value={String(evaluation)}
               onChange={(v) => setEvaluation(Number(v))}
               options={months.map((m, i) => ({ value: String(i + 1), label: m }))}
             />
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Stat label="Saldo Awal" value={money(selectedMonth.opening_balance)} icon={<Landmark />} />
+            <Stat label="Pemasukan" value={money(selectedMonth.income)} icon={<ArrowDownLeft />} />
+            <Stat label="Pengeluaran" value={money(selectedMonth.expense)} icon={<ArrowUpRight />} tone="pink" />
+            <Stat label="Saldo Akhir" value={money(selectedMonth.total_balance)} icon={<Landmark />} tone="lavender" />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Card className="p-3 sm:p-4">
+              <SectionTitle title="Pengeluaran per Kategori" />
+              <dl className="mt-3 space-y-2 text-sm">
+                {[
+                  ['Bensin', selectedMonth.fuel], ['Makan siang', selectedMonth.lunch], ['Jajan dan camilan', selectedMonth.snack],
+                  ['Pengeluaran umum lainnya', selectedMonth.other], ['Skincare', selectedMonth.skincare],
+                  ['Makeup', selectedMonth.makeup], ['Pakaian', selectedMonth.clothes],
+                  ['Pengeluaran pribadi lainnya', selectedMonth.personal_other], ['Penggunaan cadangan', selectedMonth.reserve_use],
+                ].map(([label, amount]) => <div key={label} className="flex justify-between gap-2"><dt>{label}</dt><dd className="numeric font-semibold">{money(Number(amount))}</dd></div>)}
+              </dl>
+            </Card>
+            <Card className="p-3 sm:p-4">
+              <SectionTitle title="Setoran Dana" />
+              <dl className="mt-3 space-y-2 text-sm">
+                {[
+                  ['Dana Pribadi', selectedMonth.personal_transfer], ['Tabungan Emas', selectedMonth.gold_transfer],
+                  ['Dana Cadangan', selectedMonth.reserve_transfer],
+                ].map(([label, amount]) => <div key={label} className="flex justify-between gap-2"><dt>{label}</dt><dd className="numeric font-semibold">{money(Number(amount))}</dd></div>)}
+              </dl>
+            </Card>
           </div>
           <ReflectionEditor
-            key={`finance-${evaluation}`}
+            key={`finance-${p.year}-${evaluation}`}
             kind="finance"
+            year={p.year}
             period={evaluation}
-            title="Evaluasi Keuangan"
+            title={`Evaluasi ${months[evaluation - 1]} ${p.year}`}
             questions={[`Bulan ${months[evaluation - 1]} — Apa yang berjalan baik? Pengeluaran apa yang ingin saya evaluasi untuk bulan berikutnya?`]}
             existing={p.reflections.find((r) => r.kind === 'finance' && r.period === evaluation)}
           />
+          </>}
         </>
       )}
 

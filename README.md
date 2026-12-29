@@ -1,6 +1,6 @@
 # Nae Saenghwal — Personal Growth Planner
 
-Aplikasi web personal untuk Taman Ibadah 2027 (*My Spiritual Growth Journey*) dan Personal Finance Planner 2027. Desain botani minimalis menggunakan sage, krem, dusty pink, dan lavender, dengan tampilan HP dan desktop. Data tersimpan di SQLite milik Anda, bukan browser atau layanan pihak ketiga.
+Aplikasi web personal untuk mencatat ibadah dan mengelola uang sehari-hari. Beranda menampilkan ringkasan sesuai tanggal WIB. Pencatatan dilakukan di Ibadah dan Keuangan. Data tersimpan di SQLite milik Anda.
 
 ## Stack
 
@@ -52,27 +52,45 @@ Buka **http://127.0.0.1:8000** dan masuk menggunakan email serta kata sandi yang
 
 ### Taman Ibadah
 
-- Empat kegiatan per hari (Tahajud, Duha, Ratib, tilawah), kalender 365 hari, status harian, pengecualian Ratib, halaman dan catatan bebas.
+- Empat kegiatan per hari (Tahajud, Duha, Ratib, tilawah), kalender sesuai tahun yang dipilih, status harian, pengecualian Ratib, halaman dan catatan bebas.
 - Status **Selesai dicatat** memasukkan kesempatan yang berlaku ke konsistensi. **Haid** mengecualikan salat, tilawah sesuai pengaturan, dan Ratib jika Jeda Ratib dipilih. **Jeda** mengecualikan semua kesempatan hari itu. **Belum dicatat** dan hari mendatang bukan kegagalan.
 - Persentase konsistensi = target berhasil ÷ kesempatan yang sudah dicatat dan berlaku; belum ada kesempatan ditampilkan sebagai `—`.
 - Progres bunga matahari = target berhasil ÷ target penuh bulan setelah pengecualian yang telah diketahui. Tahap Benih pada 0%, Tunas di atas 0% hingga kurang dari 25%, Tumbuh dari 25% hingga kurang dari 60%, Kuncup dari 60% hingga kurang dari 100%, dan Mekar pada 100%.
 - Halaman nyata pada hari haid yang diselesaikan tetap masuk akumulasi khatam walaupun target hariannya dikecualikan. Halaman pada status Jeda, Belum dicatat, dan tanggal mendatang tidak dihitung.
-- Default 604 halaman/mushaf × 2 = 1.208 halaman; 5 per hari, perkiraan 7 hari haid/bulan, 281 hari efektif, 242 hari diperlukan, 39 hari cadangan. Ubah di Pengaturan. Perubahan target dan koreksi catatan menghitung ulang rekap historis.
+- Default satu putaran berisi dua khatam (1.208 halaman). Progres berlanjut lintas tahun; halaman sisa setelah dua khatam masuk putaran berikutnya. Ukuran mushaf baru dipakai pada putaran berikutnya. Target harian baru berlaku mulai besok dan koreksi catatan memakai target yang berlaku pada tanggal catatan.
 - Refleksi setiap bulan dan akhir tahun, ekspor CSV catatan.
 
 ### Keuangan
 
-Enam tampilan: Dashboard, Pemasukan, Pengeluaran Mingguan, Dana Kebutuhan Pribadi, Emas & Cadangan, Rekap Bulanan & Tahunan. Default uang saku Rp200.000/minggu: bensin 30.000, makan siang 60.000, jajan 30.000, kebutuhan pribadi 25.000, emas 50.000, cadangan 5.000. Target emas Rp2.600.000 (nominal dapat diedit sesuai target atau harga satu gram pilihan Anda; tidak ada pengambilan harga emas real-time).
+Empat menu: Ringkasan, Transaksi, Dana & Tabungan, dan Rekap. Tekan `+` untuk mencatat transaksi. Target emas default Rp2.600.000 dihitung dari saldo emas terkumpul dan dapat diubah di Pengaturan.
 
 - Anggaran bukan transaksi aktual. Catat uang saku, pemasukan tambahan, pengeluaran, serta setoran hanya ketika terjadi. Saldo awal nol; tidak ada transaksi contoh.
 - Dana pribadi, emas, dan cadangan adalah transfer dari kas bebas ke dana khusus. Pemakaian dana pribadi/cadangan adalah konsumsi. Setoran tidak dihitung sebagai pengeluaran konsumsi.
 - `Kas bebas = pemasukan − pengeluaran umum − setoran pribadi − setoran emas − setoran cadangan`.
 - `Saldo total = kas bebas + dana pribadi + dana emas + cadangan = pemasukan − total konsumsi`.
-- Saldo akhir dana pribadi dan dana khusus otomatis diteruskan ke bulan berikutnya. Kelebihan anggaran ditandai soft pink; saldo negatif akan terlihat apa adanya tanpa mengubah transaksi.
-- Minggu ke-1 dimulai 1 Januari; minggu terakhir (52) adalah 24–31 Desember agar semua 365 hari terakomodasi. Pengeluaran personal dipecah menjadi skincare, makeup, pakaian, dan lainnya; pengeluaran lain tanpa anggaran tetap dicatat.
+- Saldo kas dan semua dana diteruskan ke bulan dan tahun berikutnya. Rekap menghitung arus uang berdasarkan tanggal transaksi di periode yang dipilih.
+- Minggu selalu Senin–Minggu, termasuk minggu lintas tahun. Anggaran baru berlaku Senin berikutnya. Untuk mengganti periode laporan, pilih tahun lalu Bulanan atau Tahunan di Rekap.
 - Edit/hapus transaksi, rekap bulanan termasuk evaluasi, dan ekspor CSV. Nominal rupiah disimpan sebagai bilangan bulat.
 
 ## Pengujian
+
+Untuk mencoba catatan contoh tanpa mengubah database pribadi, buka sesi PowerShell terpisah di folder proyek. Gunakan nama file SQLite di bawah ini dan pilih kata sandi demo lokal. `PLANNER_AS_OF=off` memakai tanggal WIB hari ini meskipun `.env` berisi tanggal simulasi.
+
+```powershell
+$env:DB_DATABASE = Join-Path (Get-Location) 'database/planner-demo.sqlite'
+$env:DB_CONNECTION = 'sqlite'
+$env:APP_URL = 'http://localhost:8018'
+$env:PLANNER_AS_OF = 'off'
+$env:PLANNER_DEMO_PASSWORD = 'ganti-dengan-password-demo'
+$env:SESSION_COOKIE = 'nae_saenghwal_demo'
+if (-not (Test-Path $env:DB_DATABASE)) { New-Item -ItemType File $env:DB_DATABASE }
+php artisan migrate --force
+php artisan db:seed --class=PlannerDemoSeeder --force
+npm run build
+php artisan serve --port=8018
+```
+
+Masuk ke `http://localhost:8018` dengan `demo@example.test` dan kata sandi demo tadi. Untuk instalasi yang sudah dipakai, buat cadangan SQLite dan jalankan `php artisan migrate --force` saat memperbarui aplikasi. Refleksi dari versi lama tetap ada di arsip 2027.
 
 ```bash
 php artisan test

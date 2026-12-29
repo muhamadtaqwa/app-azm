@@ -26,7 +26,6 @@ export default function SettingsPage({ settings }: { settings: Settings }) {
   const asNum = (key: NumberSettingKey) => (f.data[key] === '' ? 0 : Number(f.data[key]));
   const total = budgetKeys.reduce((sum, [key]) => sum + asNum(key), 0);
   const allowanceRemaining = asNum('weekly_allowance') - total;
-  const effective = Math.max(0, 365 - asNum('haid_days') * 12);
   const required = Math.ceil((2 * asNum('mushaf_pages')) / Math.max(1, asNum('daily_pages')));
 
   const numberField = (key: NumberSettingKey, label: string, min: number, max: number) => (
@@ -86,9 +85,7 @@ export default function SettingsPage({ settings }: { settings: Settings }) {
             <div className="grid grid-cols-2 gap-3">
               {[
                 ['Target 2 khatam', 2 * asNum('mushaf_pages')],
-                ['Hari efektif', effective],
-                ['Hari yang dibutuhkan', required],
-                ['Hari cadangan', effective - required],
+                ['Perkiraan hari baca', required],
               ].map(([label, value]) => (
                 <div className="rounded-xl bg-muted p-3" key={String(label)}>
                   <div className="text-xs text-muted-foreground">{label}</div>
@@ -96,6 +93,7 @@ export default function SettingsPage({ settings }: { settings: Settings }) {
                 </div>
               ))}
             </div>
+            <p className="text-xs text-muted-foreground">Target harian berubah mulai besok. Ukuran mushaf baru dipakai pada putaran khatam berikutnya.</p>
           </Card>
 
           <Card className="space-y-3 p-3 sm:p-4">
@@ -116,7 +114,8 @@ export default function SettingsPage({ settings }: { settings: Settings }) {
                 </b>
               </div>
             </div>
-            {numberField('gold_target', 'Target tabungan emas tahunan (Rp)', 1, 1000000000)}
+            {numberField('gold_target', 'Target tabungan emas (Rp)', 1, 1000000000)}
+            <p className="text-xs text-muted-foreground">Anggaran baru berlaku mulai Senin berikutnya. Target saldo emas baru berlaku mulai besok.</p>
           </Card>
         </div>
 

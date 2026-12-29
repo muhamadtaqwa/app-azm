@@ -7,12 +7,14 @@ import type { Reflection } from '@/lib/types';
 
 export function ReflectionEditor({
   kind,
+  year,
   period,
   questions,
   existing,
   title,
 }: {
   kind: Reflection['kind'];
+  year: number;
   period: number;
   questions: string[];
   existing?: Reflection;
@@ -20,6 +22,7 @@ export function ReflectionEditor({
 }) {
   const form = useForm({
     kind,
+    year,
     period,
     answers: questions.map((_, i) => existing?.answers[i] ?? ''),
   });

@@ -7,6 +7,8 @@ use App\Models\Reflection;
 use App\Models\User;
 use App\Models\WorshipEntry;
 use App\Services\Planner;
+use App\Services\PlannerSettings;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
@@ -30,6 +32,27 @@ class PlannerFeatureTest extends TestCase
         $this->post('/logout')->assertRedirect('/login');
     }
 
+    public function test_home_uses_the_jakarta_day_and_keeps_yesterdays_balance(): void
+    {
+        $user = User::factory()->create();
+        WorshipEntry::create(['user_id' => $user->id, 'date' => '2028-01-01', 'status' => 'haid', 'ratib' => true, 'pages' => 5]);
+        LedgerEntry::create(['user_id' => $user->id, 'date' => '2027-12-31', 'kind' => 'income', 'category' => 'allowance', 'amount' => 200000]);
+        LedgerEntry::create(['user_id' => $user->id, 'date' => '2028-01-01', 'kind' => 'expense', 'category' => 'fuel', 'amount' => 25000]);
+        LedgerEntry::create(['user_id' => $user->id, 'date' => '2028-01-01', 'kind' => 'reserve_use', 'category' => 'reserve', 'amount' => 1000]);
+        LedgerEntry::create(['user_id' => $user->id, 'date' => '2028-01-01', 'kind' => 'gold_transfer', 'category' => 'gold', 'amount' => 5000]);
+
+        $this->travelTo(CarbonImmutable::parse('2027-12-31 16:59:00', 'UTC'));
+        $this->actingAs($user)->get('/')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('spiritual.today', '2027-12-31')->has('worship', 0)
+            ->where('finance.todayExpense', 0)->where('finance.totals.cash', 200000)->etc());
+
+        $this->travelTo(CarbonImmutable::parse('2027-12-31 17:01:00', 'UTC'));
+        $this->get('/')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('spiritual.today', '2028-01-01')->has('worship', 1)
+            ->where('spiritual.today_counts', ['done' => 1, 'eligible' => 1])
+            ->where('finance.todayExpense', 26000)->where('finance.totals.cash', 170000)->etc());
+    }
+
     public function test_worship_upsert_reflection_and_scope(): void
     {
         $u = User::factory()->create();
@@ -39,8 +62,10 @@ class PlannerFeatureTest extends TestCase
         $this->post('/ibadah/catatan', array_replace($data, ['pages' => 10]))->assertRedirect();
         $this->assertDatabaseCount('worship_entries', 1);
         $this->assertDatabaseHas('worship_entries', ['user_id' => $u->id, 'pages' => 10]);
-        $this->post('/refleksi', ['kind' => 'annual', 'period' => 0, 'answers' => ['Syukur']])->assertRedirect();
-        $this->assertDatabaseHas('reflections', ['user_id' => $u->id, 'kind' => 'annual', 'period' => 0]);
+        $this->post('/refleksi', ['kind' => 'annual', 'year' => 2027, 'period' => 0, 'answers' => ['Syukur']])->assertRedirect();
+        $this->post('/refleksi', ['kind' => 'annual', 'year' => 2028, 'period' => 0, 'answers' => ['Catatan baru']])->assertRedirect();
+        $this->assertDatabaseCount('reflections', 2);
+        $this->assertDatabaseHas('reflections', ['user_id' => $u->id, 'kind' => 'annual', 'year' => 2027, 'period' => 0]);
         $this->actingAs($other)->delete('/ibadah/catatan/2027-01-01')->assertRedirect();
         $this->assertDatabaseCount('worship_entries', 1);
         $this->actingAs($u)->delete('/ibadah/catatan/2027-01-01')->assertRedirect();
@@ -66,15 +91,22 @@ class PlannerFeatureTest extends TestCase
 
     public function test_settings_persist(): void
     {
+        $this->travelTo(CarbonImmutable::parse('2028-01-01 14:00', 'Asia/Jakarta'));
         $u = User::factory()->create();
-        $data = Planner::settings(['daily_pages' => 6, 'gold_target' => 3000000]);
+        $data = Planner::settings(['daily_pages' => 6, 'gold_target' => 3000000, 'budget_fuel' => 45000]);
         $this->actingAs($u)->put('/pengaturan', $data)->assertRedirect();
         $this->assertEquals(6, $u->fresh()->planner_settings['daily_pages']);
         $this->assertEquals(3000000, $u->fresh()->planner_settings['gold_target']);
+        $history = PlannerSettings::forUser($u->fresh());
+        $this->assertEquals(5, $history->at('2028-01-01')['daily_pages']);
+        $this->assertEquals(6, $history->at('2028-01-02')['daily_pages']);
+        $this->assertEquals(30000, $history->at('2028-01-02')['budget_fuel']);
+        $this->assertEquals(45000, $history->at('2028-01-03')['budget_fuel']);
     }
 
     public function test_pages_only_send_data_needed_for_their_module(): void
     {
+        $this->travelTo(CarbonImmutable::parse('2027-01-01 14:00', 'Asia/Jakarta'));
         $user = User::factory()->create();
         WorshipEntry::create(['user_id' => $user->id, 'date' => '2027-01-01', 'status' => 'done', 'note' => 'Catatan pribadi']);
         LedgerEntry::create(['user_id' => $user->id, 'date' => '2027-01-01', 'kind' => 'expense', 'category' => 'fuel', 'amount' => 21000, 'note' => 'Rincian transaksi']);
@@ -84,7 +116,7 @@ class PlannerFeatureTest extends TestCase
         $this->actingAs($user)->get('/')->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Home')
             ->where('worship.0.date', '2027-01-01')->where('worship.0.status', 'done')->missing('worship.0.note')
-            ->where('finance.months.0.expense', 21000)->missing('finance.weeks')
+            ->where('finance.todayExpense', 21000)->missing('finance.months')->missing('finance.weeks')
             ->missing('ledger')->missing('reflections'));
 
         $this->get('/ibadah')->assertInertia(fn (AssertableInertia $page) => $page

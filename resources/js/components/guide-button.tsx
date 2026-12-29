@@ -40,7 +40,7 @@ export function GuideButton({ compact = false, className }: { compact?: boolean;
               <div>
                 <p className="font-semibold">Keuangan</p>
                 <p className="text-xs text-muted-foreground">
-                  Catat pemasukan di <strong>Uang Saku</strong>, belanja harian di <strong>Pengeluaran Mingguan</strong>, dan uang yang disisihkan di <strong>Setor Emas / Pribadi / Cadangan</strong>. Setoran tabungan bukan pengeluaran.
+                  Tekan <strong>+</strong> di Keuangan, lalu pilih jenis transaksi. Cek anggaran Senin–Minggu di <strong>Transaksi → Mingguan</strong> dan lihat hasil per bulan atau tahun di <strong>Rekap</strong>.
                 </p>
               </div>
             </div>

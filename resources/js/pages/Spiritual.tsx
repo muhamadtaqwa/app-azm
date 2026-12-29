@@ -25,8 +25,9 @@ import { Field, Input, SelectField, Textarea } from '@/components/ui/field';
 import { TabNav } from '@/components/ui/tabs';
 import { Notice, Progress, SectionTitle, Stat } from '@/components/common';
 import { ReflectionEditor } from '@/components/reflection-editor';
+import { ReportPeriod, type ReportPeriodValue } from '@/components/report-period';
 import { SunflowerStageIcon } from '@/components/sunflower-stage-icon';
-import { cn, dateLabel, dayLabel, months, num, percent, plannerDate, statuses, todayInPlanner } from '@/lib/utils';
+import { cn, dateLabel, dayLabel, months, num, percent, plannerDate, statuses } from '@/lib/utils';
 import type { Plant, SpiritualMonth, SpiritualPageProps, Status, WorshipEntry } from '@/lib/types';
 
 const SpiritualChart = lazy(() => import('@/components/spiritual-chart'));
@@ -274,14 +275,14 @@ function WorshipDialog({
   );
 }
 
-function MonthNavigator({ month, setMonth, className }: { month: number; setMonth: (n: number) => void; className?: string }) {
+function MonthNavigator({ year, month, setMonth, className }: { year: number; month: number; setMonth: (n: number) => void; className?: string }) {
   return (
     <div className={cn('inline-flex h-10 items-center gap-1 rounded-xl border border-border bg-white px-1', className)}>
       <Button variant="ghost" size="icon" className="size-8" disabled={month === 1} onClick={() => setMonth(month - 1)} aria-label="Bulan sebelumnya">
         <ChevronLeft />
       </Button>
       <span className="min-w-[8.5rem] text-center text-sm font-semibold" aria-live="polite">
-        {months[month - 1]} 2027
+        {months[month - 1]} {year}
       </span>
       <Button variant="ghost" size="icon" className="size-8" disabled={month === 12} onClick={() => setMonth(month + 1)} aria-label="Bulan berikutnya">
         <ChevronRight />
@@ -310,6 +311,7 @@ export default function Spiritual(p: SpiritualPageProps) {
   const [month, setMonth] = useState(p.initialMonth ?? 1);
   const [selected, setSelected] = useState<string | null>(null);
   const [filter, setFilter] = useState('all');
+  const [reportPeriod, setReportPeriod] = useState<ReportPeriodValue>('monthly');
 
   const initialDay = Number(new URLSearchParams(usePage().url.split('?')[1]).get('day'));
   const initialMonthDays = p.spiritual.months[(p.initialMonth ?? 1) - 1].days;
@@ -319,15 +321,19 @@ export default function Spiritual(p: SpiritualPageProps) {
     if (!p.initialMonth) return;
     setMonth(p.initialMonth);
     if (initialTab === 'tracker' && Number.isInteger(initialDay) && initialDay >= 1 && initialDay <= initialMonthDays) {
-      setSelected(plannerDate(p.initialMonth, initialDay));
+      setSelected(plannerDate(p.year, p.initialMonth, initialDay));
+    } else {
+      setSelected(null);
     }
-  }, [initialTab, p.initialMonth, initialDay, initialMonthDays]);
+  }, [initialTab, p.year, p.initialMonth, initialDay, initialMonthDays]);
 
   const byDate = useMemo(() => Object.fromEntries(p.worship.map((x) => [x.date.slice(0, 10), x])), [p.worship]);
   const s = p.spiritual;
   const t = s.totals;
   const m = s.months[month - 1];
-  const dateFor = (d: number) => plannerDate(month, d);
+  const dateFor = (d: number) => plannerDate(p.year, month, d);
+  const targetFor = (date: string) => p.targets[date] ?? p.settings;
+  const todayInView = Number(s.today.slice(0, 4)) === p.year;
   const goMonth = (n: number) => {
     setMonth(n);
     setTab('tracker');
@@ -363,21 +369,45 @@ export default function Spiritual(p: SpiritualPageProps) {
                 <Download aria-hidden="true" />
               </a>
             </Button>
-            <Button size="icon" aria-label="Catat" title="Catat" onClick={() => setSelected(todayInPlanner(s.today))}>
+            <Button size="icon" aria-label="Catat" title="Catat" onClick={() => setSelected(todayInView ? s.today : dateFor(1))}>
               <Plus aria-hidden="true" />
             </Button>
           </div>
         </div>
         <TabNav value={tab === 'annual' ? 'reflection' : tab} onChange={setTab} items={tabItems} />
+        <SelectField
+          label="Tahun ibadah"
+          className="h-10 text-sm sm:w-40"
+          value={String(p.year)}
+          options={p.years.map(year => ({ value: String(year), label: String(year) }))}
+          onChange={year => router.get('/ibadah', { year, tab, month })}
+        />
 
         {tab === 'garden' && (
           <>
-            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            <ReportPeriod value={reportPeriod} onChange={setReportPeriod} />
+            {reportPeriod === 'annual' ? <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
               <Stat label="Konsistensi Tahunan" value={percent(t.consistency)} icon={<Check />} />
               <Stat label="Target Ibadah Tercapai" value={num(t.done)} hint={`dari ${num(t.plan)}`} icon={<Sprout />} />
-              <Stat label="Halaman Qur’an" value={num(t.pages)} hint={`Sisa ${num(t.remaining)} hlm`} icon={<BookOpen />} tone="lavender" />
-              <Stat label="Khatam" value={t.khatam} tone="pink" icon={<Flower2 />} />
-            </div>
+              <Stat label="Halaman Qur’an" value={num(t.pages)} icon={<BookOpen />} tone="lavender" />
+              <Stat label="Khatam tahun ini" value={p.tilawah.completed_in_year} tone="pink" icon={<Flower2 />} />
+            </div> : <>
+              <MonthNavigator year={p.year} month={month} setMonth={setMonth} className="w-full justify-between" />
+              {monthlyStat(m)}
+              <Card className="space-y-3 p-3 sm:p-4">
+                <SectionTitle title={`Rekap ${m.label} ${p.year}`} />
+                <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
+                  {[
+                    ['Hari dicatat', m.logged], ['Tahajud', m.night], ['Duha', m.duha],
+                    ['Ratib', m.ratib], ['Hari tilawah', m.qdays], ['Target tercapai', `${m.done}/${m.plan}`],
+                  ].map(([label, value]) => <div key={label} className="rounded-xl bg-muted p-2.5"><dt>{label}</dt><dd className="numeric font-semibold">{value}</dd></div>)}
+                </dl>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" variant="outline" onClick={() => goMonth(month)}>Buka Ceklis Harian</Button>
+                  <Button size="sm" variant="outline" onClick={() => setTab('reflection')}>Buka Refleksi Bulanan</Button>
+                </div>
+              </Card>
+            </>}
 
             <div className="grid gap-3 sm:gap-4 xl:grid-cols-[1.4fr_1fr]">
               <motion.div
@@ -396,14 +426,14 @@ export default function Spiritual(p: SpiritualPageProps) {
               <Card className="space-y-3 p-3 sm:p-4">
                 <SectionTitle title="Perjalanan Tilawah" />
                 <div className="rounded-2xl bg-[#f1eee7] p-4">
-                  <div className="text-xs text-muted-foreground">Halaman dibaca</div>
+                  <div className="text-xs text-muted-foreground">Putaran {p.tilawah.cycle} · {num(p.tilawah.completed)} khatam selesai</div>
                   <div className="type-value numeric mt-1">
-                    {num(t.pages)} <span className="text-base font-normal text-muted-foreground">/ {num(s.plan.target)}</span>
+                    {num(p.tilawah.pages)} <span className="text-base font-normal text-muted-foreground">/ {num(p.tilawah.target)} halaman</span>
                   </div>
                 </div>
                 {[
-                  ['Khatam pertama', t.first],
-                  ['Khatam kedua', t.second],
+                  ['Khatam pertama', p.tilawah.first],
+                  ['Khatam kedua', p.tilawah.second],
                 ].map(([label, v], i) => (
                   <div key={String(label)}>
                     <div className="mb-2 flex justify-between text-sm font-semibold">
@@ -415,10 +445,8 @@ export default function Spiritual(p: SpiritualPageProps) {
                 ))}
                 <div className="grid grid-cols-2 gap-2">
                   {[
-                    ['Halaman/hari', p.settings.daily_pages],
-                    ['Hari efektif', s.plan.effective],
-                    ['Hari diperlukan', s.plan.needed],
-                    ['Hari cadangan', s.plan.reserve],
+                    ['Sisa halaman', p.tilawah.remaining],
+                    ['Perkiraan hari baca', p.tilawah.days_remaining],
                   ].map(([label, v]) => (
                     <div className="rounded-xl border border-border p-3" key={String(label)}>
                       <div className="text-xs text-muted-foreground">{label}</div>
@@ -429,6 +457,7 @@ export default function Spiritual(p: SpiritualPageProps) {
               </Card>
             </div>
 
+            {reportPeriod === 'annual' && <>
             <div className="grid gap-3 sm:gap-4 xl:grid-cols-[1.4fr_1fr]">
               <Card className="p-3 sm:p-4">
                 <SectionTitle title="Perkembangan Bulanan" />
@@ -458,7 +487,7 @@ export default function Spiritual(p: SpiritualPageProps) {
             </div>
 
             <Card className="p-3 sm:p-4">
-              <SectionTitle title="Rekap Bulanan" />
+              <SectionTitle title={`Rekap Tahunan ${p.year}`} action={<Button size="sm" variant="outline" onClick={() => setTab('annual')}>Refleksi Tahunan</Button>} />
               <div className="report mt-3">
                 <table className="table-basic">
                   <thead>
@@ -472,7 +501,7 @@ export default function Spiritual(p: SpiritualPageProps) {
                     {s.months.map((x) => (
                       <tr key={x.month}>
                         <td data-label={gardenColumns[0]}>
-                          <button className="font-semibold text-primary hover:underline" onClick={() => goMonth(x.month)}>
+                          <button className="font-semibold text-primary hover:underline" onClick={() => { setMonth(x.month); setReportPeriod('monthly'); }}>
                             {x.label}
                           </button>
                         </td>
@@ -489,13 +518,14 @@ export default function Spiritual(p: SpiritualPageProps) {
                 </table>
               </div>
             </Card>
+            </>}
           </>
         )}
 
         {tab === 'tracker' && (
           <>
             <div className="grid gap-2 sm:flex sm:items-center sm:justify-between sm:gap-3">
-              <MonthNavigator month={month} setMonth={setMonth} className="max-sm:justify-between" />
+              <MonthNavigator year={p.year} month={month} setMonth={setMonth} className="max-sm:justify-between" />
               <div className="min-w-0 sm:w-44">
                 <SelectField
                   label="Filter status"
@@ -532,14 +562,15 @@ export default function Spiritual(p: SpiritualPageProps) {
                       const future = d > s.today;
                       const haid = status === 'haid';
                       const pause = status === 'pause';
-                      const excl = pause || (haid && p.settings.haid_quran_excluded);
+                      const targetSettings = targetFor(d);
+                      const excl = pause || (haid && targetSettings.haid_quran_excluded);
                       const target = future
                         ? '—'
                         : excl
                           ? 'Dikecualikan'
                           : status === 'draft'
                             ? 'Belum dicatat'
-                            : (e?.pages ?? 0) >= p.settings.daily_pages
+                            : (e?.pages ?? 0) >= targetSettings.daily_pages
                               ? 'Tercapai'
                               : 'Di bawah target';
                       return (
@@ -632,13 +663,14 @@ export default function Spiritual(p: SpiritualPageProps) {
 
         {tab === 'reflection' && (
           <>
-            <MonthNavigator month={month} setMonth={setMonth} className="w-full justify-between" />
+            <MonthNavigator year={p.year} month={month} setMonth={setMonth} className="w-full justify-between" />
             {monthlyStat(m)}
             <ReflectionEditor
-              key={`monthly-${month}`}
+              key={`monthly-${p.year}-${month}`}
               kind="monthly"
+              year={p.year}
               period={month}
-              title={`Refleksi ${m.label}`}
+              title={`Refleksi ${m.label} ${p.year}`}
               questions={monthlyQuestions}
               existing={p.reflections.find((x) => x.kind === 'monthly' && x.period === month)}
             />
@@ -651,12 +683,14 @@ export default function Spiritual(p: SpiritualPageProps) {
               <Stat label="Target Tercapai" value={t.done} icon={<Check />} />
               <Stat label="Konsistensi" value={percent(t.consistency)} icon={<Sprout />} />
               <Stat label="Halaman Dibaca" value={num(t.pages)} icon={<BookOpen />} />
-              <Stat label="Khatam" value={t.khatam} icon={<Flower2 />} />
+              <Stat label="Khatam" value={p.tilawah.completed_in_year} icon={<Flower2 />} />
             </div>
             <ReflectionEditor
+              key={`annual-${p.year}`}
               kind="annual"
+              year={p.year}
               period={0}
-              title="Refleksi Tahunan"
+              title={`Refleksi Tahunan ${p.year}`}
               questions={annualQuestions}
               existing={p.reflections.find((x) => x.kind === 'annual')}
             />
@@ -669,8 +703,8 @@ export default function Spiritual(p: SpiritualPageProps) {
             date={selected}
             entry={byDate[selected]}
             today={s.today}
-            goal={p.settings.daily_pages}
-            excluded={p.settings.haid_quran_excluded}
+            goal={targetFor(selected).daily_pages}
+            excluded={targetFor(selected).haid_quran_excluded}
             onClose={() => setSelected(null)}
           />
         )}
