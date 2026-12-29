@@ -25,6 +25,7 @@ import { Field, Input, SelectField, Textarea } from '@/components/ui/field';
 import { TabNav } from '@/components/ui/tabs';
 import { Notice, Progress, SectionTitle, Stat } from '@/components/common';
 import { ReflectionEditor } from '@/components/reflection-editor';
+import { SunflowerStageIcon } from '@/components/sunflower-stage-icon';
 import { cn, dateLabel, dayLabel, months, num, percent, plannerDate, statuses, todayInPlanner } from '@/lib/utils';
 import type { Plant, SpiritualMonth, SpiritualPageProps, Status, WorshipEntry } from '@/lib/types';
 
@@ -68,7 +69,7 @@ function PlantTile({
   progress: number;
   onClick?: () => void;
 }) {
-  const tones = ['#f0e9dc', '#e7efe1', '#deebd9', '#d7e8db', '#f5e6e8', '#efdeeb'];
+  const tones = ['#f0e9dc', '#e7efe1', '#deebd9', '#f7efd5', '#f6e6ae'];
   return (
     <motion.button
       type="button"
@@ -87,7 +88,7 @@ function PlantTile({
         style={{ background: tones[plant.stage] }}
         className="mt-1.5 grid size-12 place-items-center rounded-2xl text-2xl sm:mt-2 sm:size-[74px] sm:rounded-[22px] sm:text-[42px]"
       >
-        {plant.emoji}
+        <SunflowerStageIcon plant={plant} />
       </motion.div>
       <span className="mt-1.5 line-clamp-2 min-h-8 text-xs font-semibold leading-4 sm:mt-2">
         {plant.name}
@@ -384,7 +385,7 @@ export default function Spiritual(p: SpiritualPageProps) {
                 animate={{ opacity: 1, y: 0 }}
                 className="botanical rounded-[20px] border border-[#dbe5d6] p-3.5 sm:p-4"
               >
-                <SectionTitle title="Taman Spiritual" />
+                <SectionTitle title="Taman Bunga Matahari" />
                 <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-4">
                   {s.months.map((x) => (
                     <PlantTile key={x.month} label={x.label} plant={x.plant} progress={x.progress} onClick={() => goMonth(x.month)} />
@@ -475,7 +476,9 @@ export default function Spiritual(p: SpiritualPageProps) {
                             {x.label}
                           </button>
                         </td>
-                        <td data-label={gardenColumns[1]}>{x.plant.emoji} {percent(x.progress)}</td>
+                        <td data-label={gardenColumns[1]}>
+                          <SunflowerStageIcon plant={x.plant} /> <span className="sr-only">{x.plant.name}, </span>{percent(x.progress)}
+                        </td>
                         <td data-label={gardenColumns[2]}>{percent(x.consistency)}</td>
                         <td data-label={gardenColumns[3]}>{x.done}/{x.plan}</td>
                         <td data-label={gardenColumns[4]}>{x.pages}</td>

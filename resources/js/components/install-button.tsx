@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Download, Share } from 'lucide-react';
+import { Share, Smartphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
@@ -109,7 +109,7 @@ export function InstallButton({
         title="Install aplikasi"
         className={cn(!compact && 'w-full justify-start text-muted-foreground hover:text-foreground', compact && 'size-9 text-muted-foreground', className)}
       >
-        <Download />
+        <Smartphone aria-hidden="true" />
         {!compact && <span>Install</span>}
       </Button>
 

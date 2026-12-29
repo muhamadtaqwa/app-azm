@@ -52,9 +52,16 @@ class PlannerTest extends TestCase
 
     public function test_all_plant_boundaries(): void
     {
-        foreach ([[0, 0], [.01, 1], [.24, 1], [.25, 2], [.49, 2], [.50, 3], [.74, 3], [.75, 4], [.99, 4], [1, 5]] as [$p,$stage]) {
-            $this->assertSame($stage, Planner::stage($p)['stage']);
+        $cases = [
+            [0, 0, 'Benih'], [.01, 1, 'Tunas'], [.249, 1, 'Tunas'], [.25, 2, 'Tumbuh'],
+            [.599, 2, 'Tumbuh'], [.60, 3, 'Kuncup'], [.999, 3, 'Kuncup'], [1, 4, 'Mekar'],
+        ];
+        foreach ($cases as [$progress, $stage, $name]) {
+            $plant = Planner::stage($progress);
+            $this->assertSame($stage, $plant['stage']);
+            $this->assertSame($name, $plant['name']);
         }
+        $this->assertSame('🌻', Planner::stage(1)['emoji']);
     }
 
     public function test_finance_ledger_rollover_and_no_transfer_double_counting(): void

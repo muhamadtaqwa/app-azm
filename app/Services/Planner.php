@@ -38,7 +38,11 @@ class Planner
     public static function stage(float $progress): array
     {
         return match (true) {
-            $progress <= 0 => ['emoji' => '🫘', 'name' => 'Benih', 'stage' => 0],$progress < .25 => ['emoji' => '🌱', 'name' => 'Tunas', 'stage' => 1],$progress < .50 => ['emoji' => '🌿', 'name' => 'Tanaman muda', 'stage' => 2],$progress < .75 => ['emoji' => '🪴', 'name' => 'Tanaman rimbun', 'stage' => 3],$progress < 1 => ['emoji' => '🌷', 'name' => 'Mulai berbunga', 'stage' => 4],default => ['emoji' => '🌸', 'name' => 'Mekar sempurna', 'stage' => 5]
+            $progress <= 0 => ['emoji' => '🫘', 'name' => 'Benih', 'stage' => 0],
+            $progress < .25 => ['emoji' => '🌱', 'name' => 'Tunas', 'stage' => 1],
+            $progress < .60 => ['emoji' => '🪴', 'name' => 'Tumbuh', 'stage' => 2],
+            $progress < 1 => ['emoji' => '🌿', 'name' => 'Kuncup', 'stage' => 3],
+            default => ['emoji' => '🌻', 'name' => 'Mekar', 'stage' => 4],
         };
     }
 

@@ -3,6 +3,7 @@ import { Link, usePage } from '@inertiajs/react';
 import { ArrowUpRight, BookOpen, CalendarCheck, ChevronLeft, ChevronRight, Coins, Wallet } from 'lucide-react';
 import AppLayout from '@/layouts/AppLayout';
 import { Progress, SectionTitle, Stat } from '@/components/common';
+import { SunflowerStageIcon } from '@/components/sunflower-stage-icon';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { cn, dateLabel, money, num, percent, plannerDate, statuses, todayInPlanner } from '@/lib/utils';
@@ -218,7 +219,7 @@ export default function Home({ spiritual, finance, goldTarget, worship }: HomePr
         </div>
 
         <Card className="order-5 p-3 sm:col-span-2 xl:col-span-1 xl:col-start-1 xl:row-start-3">
-          <SectionTitle title="Taman Spiritual" action={
+          <SectionTitle title="Taman Bunga Matahari" action={
             <Link href="/ibadah" className="inline-flex min-h-8 items-center gap-1 text-xs font-semibold text-primary hover:underline">
               Lihat taman <ArrowUpRight className="size-3.5" aria-hidden="true" />
             </Link>
@@ -231,7 +232,9 @@ export default function Home({ spiritual, finance, goldTarget, worship }: HomePr
                 aria-label={entry.label + ', ' + entry.plant.name + ', ' + percent(entry.progress)}
                 className="flex min-w-0 items-center gap-2 rounded-xl border border-border bg-[#f5f8f2] px-2 py-1.5 transition-colors hover:border-ring hover:bg-accent"
               >
-                <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-white text-sm" aria-hidden="true">{entry.plant.emoji}</span>
+                <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-white text-sm">
+                  <SunflowerStageIcon plant={entry.plant} />
+                </span>
                 <span className="min-w-0 text-xs font-semibold leading-tight">
                   {entry.label}
                   <span className="numeric mt-0.5 block font-medium text-muted-foreground">{percent(entry.progress)}</span>

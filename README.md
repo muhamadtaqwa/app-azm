@@ -55,7 +55,7 @@ Buka **http://127.0.0.1:8000** dan masuk menggunakan email serta kata sandi yang
 - Empat kegiatan per hari (Tahajud, Duha, Ratib, tilawah), kalender 365 hari, status harian, pengecualian Ratib, halaman dan catatan bebas.
 - Status **Selesai dicatat** memasukkan kesempatan yang berlaku ke konsistensi. **Haid** mengecualikan salat, tilawah sesuai pengaturan, dan Ratib jika Jeda Ratib dipilih. **Jeda** mengecualikan semua kesempatan hari itu. **Belum dicatat** dan hari mendatang bukan kegagalan.
 - Persentase konsistensi = target berhasil ÷ kesempatan yang sudah dicatat dan berlaku; belum ada kesempatan ditampilkan sebagai `—`.
-- Progres tanaman = target berhasil ÷ target penuh bulan setelah pengecualian yang telah diketahui. Tahapan 0, 1–24, 25–49, 50–74, 75–99 dan 100%; tidak otomatis mekar hanya dari satu hari berhasil.
+- Progres bunga matahari = target berhasil ÷ target penuh bulan setelah pengecualian yang telah diketahui. Tahap Benih pada 0%, Tunas di atas 0% hingga kurang dari 25%, Tumbuh dari 25% hingga kurang dari 60%, Kuncup dari 60% hingga kurang dari 100%, dan Mekar pada 100%.
 - Halaman nyata pada hari haid yang diselesaikan tetap masuk akumulasi khatam walaupun target hariannya dikecualikan. Halaman pada status Jeda, Belum dicatat, dan tanggal mendatang tidak dihitung.
 - Default 604 halaman/mushaf × 2 = 1.208 halaman; 5 per hari, perkiraan 7 hari haid/bulan, 281 hari efektif, 242 hari diperlukan, 39 hari cadangan. Ubah di Pengaturan. Perubahan target dan koreksi catatan menghitung ulang rekap historis.
 - Refleksi setiap bulan dan akhir tahun, ekspor CSV catatan.

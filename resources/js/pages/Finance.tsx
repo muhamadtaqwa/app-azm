@@ -51,6 +51,12 @@ const sections = [
   },
   { value: 'recap', label: 'Rekap' },
 ];
+const transactionKindsByView: Partial<Record<string, Kind>> = {
+  income: 'income',
+  personal: 'personal_transfer',
+  savings: 'gold_transfer',
+  reserve: 'reserve_transfer',
+};
 
 function Transactions({
   entries,
@@ -125,8 +131,9 @@ export default function Finance(p: FinancePageProps) {
   const t = f.totals;
   const s = p.settings;
   const date = todayInPlanner(p.today);
+  const currentWeek = getWeek(date);
   const [tab, setTab] = useState(p.initialTab);
-  const [week, setWeek] = useState(getWeek(date));
+  const [week, setWeek] = useState(currentWeek);
   const [evaluation, setEvaluation] = useState(1);
   const [draft, setDraft] = useState<LedgerDraft | null>(null);
 
@@ -140,16 +147,18 @@ export default function Finance(p: FinancePageProps) {
   const fundTitle = isGoldView ? 'Tabungan Emas' : 'Dana Cadangan';
   const w = f.weeks[week - 1];
   const budgetRemaining = s.weekly_allowance - t.budget_total;
-  const open = (kind: Kind, amount?: number, category?: string, at = date) =>
-    setDraft({ kind, date: at, amount, category });
+  const addTransaction = () => setDraft({
+    kind: transactionKindsByView[tab] ?? 'expense',
+    date: tab === 'weekly' && week !== currentWeek ? w.start : date,
+  });
   const edit = (entry: LedgerEntry) => setDraft({ kind: entry.kind, date: entry.date, entry });
   const budget = [
-    { label: 'Bensin', budget: s.budget_fuel, actual: w.fuel, kind: 'expense' as Kind, category: 'fuel' },
-    { label: 'Makan siang (3 hari)', budget: s.budget_lunch, actual: w.lunch, kind: 'expense' as Kind, category: 'lunch' },
-    { label: 'Jajan dan camilan', budget: s.budget_snack, actual: w.snack, kind: 'expense' as Kind, category: 'snack' },
-    { label: 'Dana kebutuhan pribadi', budget: s.budget_personal, actual: w.personal_transfer, kind: 'personal_transfer' as Kind, category: 'personal' },
-    { label: 'Tabungan emas', budget: s.budget_gold, actual: w.gold_transfer, kind: 'gold_transfer' as Kind, category: 'gold' },
-    { label: 'Dana cadangan', budget: s.budget_reserve, actual: w.reserve_transfer, kind: 'reserve_transfer' as Kind, category: 'reserve' },
+    { label: 'Bensin', budget: s.budget_fuel, actual: w.fuel },
+    { label: 'Makan siang (3 hari)', budget: s.budget_lunch, actual: w.lunch },
+    { label: 'Jajan dan camilan', budget: s.budget_snack, actual: w.snack },
+    { label: 'Dana kebutuhan pribadi', budget: s.budget_personal, actual: w.personal_transfer },
+    { label: 'Tabungan emas', budget: s.budget_gold, actual: w.gold_transfer },
+    { label: 'Dana cadangan', budget: s.budget_reserve, actual: w.reserve_transfer },
   ];
   const chart = f.months.map((m) => ({
     month: m.label,
@@ -180,7 +189,7 @@ export default function Finance(p: FinancePageProps) {
               <Download aria-hidden="true" />
             </a>
           </Button>
-          <Button size="icon" aria-label="Catat transaksi" title="Catat transaksi" onClick={() => open('expense')}>
+          <Button size="icon" aria-label="Catat transaksi" title="Catat transaksi" onClick={addTransaction}>
             <Plus aria-hidden="true" />
           </Button>
         </div>
@@ -240,9 +249,6 @@ export default function Finance(p: FinancePageProps) {
               </div>
               <Progress value={t.gold_progress} tone="pink" />
               <p className="text-xs text-muted-foreground">Sisa target {money(t.gold_remaining)}</p>
-              <Button className="w-full" variant="soft" onClick={() => open('gold_transfer', s.budget_gold)}>
-                <Plus /> Setor Emas
-              </Button>
             </Card>
           </div>
           <Card className="p-3 sm:p-4">
@@ -269,14 +275,6 @@ export default function Finance(p: FinancePageProps) {
           <div className="grid grid-cols-2 gap-3">
             <Stat label="Total Pemasukan" value={money(t.income)} icon={<ArrowDownLeft />} />
             <Stat label="Rencana Uang Saku Mingguan" value={money(s.weekly_allowance)} icon={<Wallet />} />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => open('income', s.weekly_allowance, 'allowance')}>
-              <Plus /> Uang Saku
-            </Button>
-            <Button variant="outline" onClick={() => open('income', undefined, 'extra')}>
-              <Plus /> Pemasukan Tambahan
-            </Button>
           </div>
           <Transactions entries={incomeEntries} onEdit={edit} title="Pemasukan" />
         </>
@@ -306,21 +304,14 @@ export default function Finance(p: FinancePageProps) {
             <Stat label="Pengeluaran Konsumsi" value={money(w.expense)} icon={<ReceiptText />} tone="pink" />
           </div>
           <Card className="p-3 sm:p-4">
-            <SectionTitle
-              title="Anggaran Mingguan"
-              action={
-                <Button variant="outline" onClick={() => open('income', s.weekly_allowance, 'allowance', w.start)}>
-                  <Plus /> Uang Saku
-                </Button>
-              }
-            />
+            <SectionTitle title="Anggaran Mingguan" />
             <p className="mt-1 text-xs text-muted-foreground">Minggu {week}</p>
             <div className="mt-4 space-y-3">
               {budget.map((b) => {
                 const over = b.actual > b.budget;
                 return (
                   <div
-                    key={b.category}
+                    key={b.label}
                     className={cn('rounded-xl border p-3', over ? 'border-[#e6bdc4] bg-[#fcf1f2]' : 'border-border bg-[#fdfefb]')}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -330,15 +321,10 @@ export default function Finance(p: FinancePageProps) {
                           Anggaran {money(b.budget)} · Aktual {money(b.actual)}
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className={cn('numeric text-xs font-semibold', over ? 'text-destructive' : 'text-primary')}>
-                          {over ? 'Lebih ' : 'Sisa '}
-                          {money(Math.abs(b.budget - b.actual))}
-                        </span>
-                        <Button size="sm" variant="outline" onClick={() => open(b.kind, undefined, b.category, w.start)}>
-                          <Plus /> Catat
-                        </Button>
-                      </div>
+                      <span className={cn('numeric text-xs font-semibold', over ? 'text-destructive' : 'text-primary')}>
+                        {over ? 'Lebih ' : 'Sisa '}
+                        {money(Math.abs(b.budget - b.actual))}
+                      </span>
                     </div>
                     <div className="mt-2">
                       <Progress value={b.budget ? b.actual / b.budget : b.actual ? 1 : 0} tone={over ? 'pink' : 'sage'} />
@@ -363,14 +349,6 @@ export default function Finance(p: FinancePageProps) {
             <Stat label="Saldo Dana Pribadi" value={money(t.personal_balance)} icon={<ShoppingBag />} tone="pink" />
             <Stat label="Total Setoran" value={money(t.personal_transfer)} icon={<ArrowDownLeft />} />
             <Stat label="Penggunaan" value={money(t.personal_expense)} icon={<ArrowUpRight />} tone="cream" />
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => open('personal_transfer', s.budget_personal)}>
-              <Plus /> Setor Pribadi
-            </Button>
-            <Button variant="outline" onClick={() => open('personal_expense')} aria-label="Catat pengeluaran pribadi" title="Catat pengeluaran pribadi">
-              <Plus /> Catat
-            </Button>
           </div>
           <Card className="p-3 sm:p-4">
             <SectionTitle title="Saldo Pribadi" />
@@ -424,9 +402,6 @@ export default function Finance(p: FinancePageProps) {
                 </div>
                 <p className="mt-2 text-xs text-muted-foreground">Sisa target: {money(t.gold_remaining)}</p>
               </Card>
-              <Button onClick={() => open('gold_transfer', s.budget_gold)}>
-                <Plus /> Setor Emas
-              </Button>
             </>
           ) : (
             <>
@@ -434,14 +409,6 @@ export default function Finance(p: FinancePageProps) {
                 <Stat label="Saldo Cadangan" value={money(t.reserve_balance)} icon={<Shield />} />
                 <Stat label="Total Setoran" value={money(t.reserve_transfer)} icon={<ArrowDownLeft />} />
                 <Stat label="Penggunaan" value={money(t.reserve_use)} icon={<ArrowUpRight />} tone="cream" />
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button onClick={() => open('reserve_transfer', s.budget_reserve)}>
-                  <Plus /> Setor Cadangan
-                </Button>
-                <Button variant="outline" onClick={() => open('reserve_use')}>
-                  <Plus /> Pakai Cadangan
-                </Button>
               </div>
             </>
           )}
