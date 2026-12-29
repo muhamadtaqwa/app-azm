@@ -1,0 +1,65 @@
+name: Build and Deploy App AZM
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-app-azm
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install frontend dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build frontend assets
+        run: npm run build
+
+      - name: Connect to Tailscale
+        uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      - name: Package and deploy to Mini Server
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          tar -czf /tmp/app-azm-build.tar.gz \
+            --exclude='./.git' \
+            --exclude='./.github' \
+            --exclude='./.env' \
+            --exclude='./.env.*' \
+            --exclude='./node_modules' \
+            --exclude='./vendor' \
+            --exclude='./database/*.sqlite' \
+            --exclude='./database/*.sqlite-*' \
+            --exclude='./storage/logs/*' \
+            --exclude='./bootstrap/cache/*.php' \
+            .
+
+          ls -lh /tmp/app-azm-build.tar.gz
+          scp -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new /tmp/app-azm-build.tar.gz kenzo@100.99.99.1:/var/tmp/app-azm-build.tar.gz
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new kenzo@100.99.99.1 "sudo /usr/local/bin/deploy-app-azm"
+          rm -f ~/.ssh/deploy_key /tmp/app-azm-build.tar.gz
