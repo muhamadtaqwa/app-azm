@@ -153,7 +153,7 @@ export default function Home({ spiritual, finance, goldTarget, worship }: HomePr
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="type-page">Beranda</h1>
         <Button asChild>
-          <Link href={trackerLink(todayMonth, Number(today.slice(8, 10)))}><Plus /> Catat Ibadah</Link>
+          <Link href={trackerLink(todayMonth, Number(today.slice(8, 10)))}><Plus /> Catat</Link>
         </Button>
       </div>
 

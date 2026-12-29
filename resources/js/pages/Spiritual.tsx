@@ -378,7 +378,7 @@ export default function Spiritual(p: SpiritualPageProps) {
                 </Link>
               </Button>
               <Button onClick={() => setSelected(todayInPlanner(s.today))}>
-                <Plus /> Catat Ibadah
+                <Plus /> Catat
               </Button>
             </>
           }

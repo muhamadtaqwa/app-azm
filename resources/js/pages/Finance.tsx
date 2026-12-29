@@ -177,7 +177,7 @@ export default function Finance(p: FinancePageProps) {
               </Link>
             </Button>
             <Button onClick={() => open('expense')}>
-              <Plus /> Catat Transaksi
+              <Plus /> Catat
             </Button>
           </>
         }
@@ -364,7 +364,7 @@ export default function Finance(p: FinancePageProps) {
               <Plus /> Setor Pribadi
             </Button>
             <Button variant="outline" onClick={() => open('personal_expense')}>
-              <Plus /> Catat Pribadi
+              <Plus /> Catat
             </Button>
           </div>
           <Card className="p-3 sm:p-4">
