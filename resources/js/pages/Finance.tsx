@@ -31,15 +31,25 @@ const FinanceChart = lazy(() => import('@/components/finance-chart'));
 
 const ledgerColumns = ['Tanggal', 'Minggu', 'Kategori', 'Rincian', 'Nominal', 'Keterangan', 'Aksi'];
 const personalColumns = ['Bulan', 'Saldo awal', 'Setoran', 'Skincare', 'Makeup', 'Pakaian', 'Lainnya', 'Saldo akhir'];
-const reserveColumns = ['Minggu', 'Tanggal', 'Setoran emas', 'Akumulasi emas', 'Setoran cadangan', 'Penggunaan', 'Saldo cadangan', 'Target emas'];
+const goldColumns = ['Minggu', 'Tanggal', 'Setoran emas', 'Akumulasi emas', 'Target emas'];
+const reserveColumns = ['Minggu', 'Tanggal', 'Setoran cadangan', 'Penggunaan', 'Saldo cadangan'];
 const summaryColumns = ['Bulan', 'Pemasukan', 'Pengeluaran', 'Setor pribadi', 'Setor emas', 'Setor cadangan', 'Kas akhir', 'Saldo total', 'Evaluasi'];
-const tabs = [
+const sections = [
   { value: 'overview', label: 'Ringkasan' },
-  { value: 'income', label: 'Pemasukan' },
-  { value: 'weekly', label: 'Pengeluaran Mingguan' },
-  { value: 'personal', label: 'Dana Pribadi' },
-  { value: 'savings', label: 'Tabungan Emas' },
-  { value: 'recap', label: 'Rekap Keuangan' },
+  {
+    value: 'weekly', label: 'Transaksi', views: [
+      { value: 'weekly', label: 'Mingguan' },
+      { value: 'income', label: 'Pemasukan' },
+    ],
+  },
+  {
+    value: 'personal', label: 'Dana & Tabungan', views: [
+      { value: 'personal', label: 'Dana Pribadi' },
+      { value: 'savings', label: 'Tabungan Emas' },
+      { value: 'reserve', label: 'Dana Cadangan' },
+    ],
+  },
+  { value: 'recap', label: 'Rekap' },
 ];
 
 function Transactions({
@@ -115,17 +125,19 @@ export default function Finance(p: FinancePageProps) {
   const t = f.totals;
   const s = p.settings;
   const date = todayInPlanner(p.today);
-  const [tab, setTab] = useState(tabs.some((x) => x.value === p.initialTab) ? p.initialTab : 'overview');
+  const [tab, setTab] = useState(p.initialTab);
   const [week, setWeek] = useState(getWeek(date));
   const [evaluation, setEvaluation] = useState(1);
   const [draft, setDraft] = useState<LedgerDraft | null>(null);
 
   useEffect(() => {
-    if (p.initialTab && tabs.some((item) => item.value === p.initialTab)) {
-      setTab(p.initialTab);
-    }
+    setTab(p.initialTab);
   }, [p.initialTab]);
 
+  const section = sections.find(({ value, views }) => value === tab || views?.some((view) => view.value === tab)) ?? sections[0];
+  const isGoldView = tab === 'savings';
+  const fundColumns = isGoldView ? goldColumns : reserveColumns;
+  const fundTitle = isGoldView ? 'Tabungan Emas' : 'Dana Cadangan';
   const w = f.weeks[week - 1];
   const budgetRemaining = s.weekly_allowance - t.budget_total;
   const open = (kind: Kind, amount?: number, category?: string, at = date) =>
@@ -146,7 +158,7 @@ export default function Finance(p: FinancePageProps) {
   }));
   const incomeEntries = p.ledger.filter((x) => x.kind === 'income');
   const personalEntries = p.ledger.filter((x) => x.kind === 'personal_transfer' || x.kind === 'personal_expense');
-  const savings = p.ledger.filter((x) => ['gold_transfer', 'reserve_transfer', 'reserve_use'].includes(x.kind));
+  const fundEntries = p.ledger.filter(({ kind }) => isGoldView ? kind === 'gold_transfer' : kind === 'reserve_transfer' || kind === 'reserve_use');
   const weekEntries = p.ledger.filter((x) => getWeek(x.date) === week);
 
   const topStats = (
@@ -173,21 +185,37 @@ export default function Finance(p: FinancePageProps) {
           </Button>
         </div>
       </div>
-      <SelectField label="Bagian Keuangan" className="h-10 text-sm font-semibold" value={tab} onChange={setTab} options={tabs} />
+      <SelectField label="Bagian Keuangan" className="h-10 text-sm font-semibold" value={section.value} onChange={setTab} options={sections} />
+      {section.views && (
+        <div
+          role="group"
+          aria-label={section.label}
+          className={cn('grid gap-2', section.views.length === 2 ? 'grid-cols-2' : 'grid-cols-3')}
+        >
+          {section.views.map((view) => (
+            <Button
+              key={view.value}
+              aria-pressed={tab === view.value}
+              variant={tab === view.value ? 'default' : 'outline'}
+              className="whitespace-normal px-1 text-xs leading-tight sm:text-sm"
+              onClick={() => setTab(view.value)}
+            >
+              {view.label}
+            </Button>
+          ))}
+        </div>
+      )}
 
       {tab === 'overview' && (
         <>
-          <div className="grid grid-cols-2 gap-3 max-md:[&>*:last-child]:col-span-2 md:grid-cols-3">
+          <section aria-label="Ringkasan saldo dan transaksi" className="grid grid-cols-2 gap-3 md:grid-cols-3">
             <Stat label="Total Pemasukan" value={money(t.income)} icon={<ArrowDownLeft />} />
             <Stat label="Pengeluaran Konsumsi" value={money(t.expense)} icon={<ArrowUpRight />} tone="pink" />
             <Stat label="Total Saldo" value={money(t.total_balance)} icon={<Landmark />} tone="lavender" />
-          </div>
-          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
             <Stat label="Uang Tersedia" value={money(t.cash)} icon={<Wallet />} tone="cream" />
             <Stat label="Dana Pribadi" value={money(t.personal_balance)} icon={<ShoppingBag />} tone="pink" />
-            <Stat label="Tabungan Emas" value={money(t.gold_balance)} hint={`Target ${money(s.gold_target)}`} icon={<Coins />} tone="cream" />
             <Stat label="Dana Cadangan" value={money(t.reserve_balance)} icon={<Shield />} tone="sage" />
-          </div>
+          </section>
           <div className="grid gap-3 sm:gap-4 xl:grid-cols-[1.35fr_1fr]">
             <Card className="p-3 sm:p-4">
               <SectionTitle title="Arus Keuangan" />
@@ -378,41 +406,52 @@ export default function Finance(p: FinancePageProps) {
         </>
       )}
 
-      {tab === 'savings' && (
+      {(isGoldView || tab === 'reserve') && (
         <>
-          <div className="grid grid-cols-2 gap-3 max-xl:[&>*:last-child]:col-span-2 xl:grid-cols-3">
-            <Stat label="Saldo Tabungan Emas" value={money(t.gold_balance)} icon={<Coins />} tone="cream" />
-            <Stat label="Saldo Cadangan" value={money(t.reserve_balance)} icon={<Shield />} />
-            <Stat label="Target Emas" value={percent(t.gold_progress)} hint={money(s.gold_target)} icon={<Coins />} tone="pink" />
-          </div>
+          {isGoldView ? (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                <Stat label="Saldo Tabungan Emas" value={money(t.gold_balance)} icon={<Coins />} tone="cream" />
+                <Stat label="Target Emas" value={percent(t.gold_progress)} hint={money(s.gold_target)} icon={<Coins />} tone="pink" />
+              </div>
+              <Card className="p-3 sm:p-4">
+                <div className="flex items-center justify-between gap-3 text-sm font-semibold">
+                  <span>Pencapaian target emas</span>
+                  <span>{percent(t.gold_progress)}</span>
+                </div>
+                <div className="mt-3">
+                  <Progress value={t.gold_progress} tone="pink" />
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">Sisa target: {money(t.gold_remaining)}</p>
+              </Card>
+              <Button onClick={() => open('gold_transfer', s.budget_gold)}>
+                <Plus /> Setor Emas
+              </Button>
+            </>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-3 max-xl:[&>*:last-child]:col-span-2 xl:grid-cols-3">
+                <Stat label="Saldo Cadangan" value={money(t.reserve_balance)} icon={<Shield />} />
+                <Stat label="Total Setoran" value={money(t.reserve_transfer)} icon={<ArrowDownLeft />} />
+                <Stat label="Penggunaan" value={money(t.reserve_use)} icon={<ArrowUpRight />} tone="cream" />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button onClick={() => open('reserve_transfer', s.budget_reserve)}>
+                  <Plus /> Setor Cadangan
+                </Button>
+                <Button variant="outline" onClick={() => open('reserve_use')}>
+                  <Plus /> Pakai Cadangan
+                </Button>
+              </div>
+            </>
+          )}
           <Card className="p-3 sm:p-4">
-            <div className="flex items-center justify-between gap-3 text-sm font-semibold">
-              <span>Pencapaian target emas</span>
-              <span>{percent(t.gold_progress)}</span>
-            </div>
-            <div className="mt-3">
-              <Progress value={t.gold_progress} tone="pink" />
-            </div>
-            <p className="mt-2 text-xs text-muted-foreground">Sisa target: {money(t.gold_remaining)}</p>
-          </Card>
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => open('gold_transfer', s.budget_gold)}>
-              <Plus /> Setor Emas
-            </Button>
-            <Button variant="outline" onClick={() => open('reserve_transfer', s.budget_reserve)}>
-              <Plus /> Setor Cadangan
-            </Button>
-            <Button variant="outline" onClick={() => open('reserve_use')}>
-              <Plus /> Pakai Cadangan
-            </Button>
-          </div>
-          <Card className="p-3 sm:p-4">
-            <SectionTitle title="Tabungan Emas" />
+            <SectionTitle title={fundTitle} />
             <div className="report weekly-report mt-4">
               <table className="table-basic">
                 <thead className="sticky top-0">
                   <tr>
-                    {reserveColumns.map((label) => (
+                    {fundColumns.map((label) => (
                       <th key={label} scope="col">{label}</th>
                     ))}
                   </tr>
@@ -420,25 +459,25 @@ export default function Finance(p: FinancePageProps) {
                 <tbody>
                   {f.weeks.map((x) => (
                     <tr key={x.week}>
-                      <td data-label={reserveColumns[0]}>{x.week}</td>
-                      <td data-label={reserveColumns[1]}>{dateLabel(x.start)}</td>
-                      {[x.gold_transfer, x.gold_balance, x.reserve_transfer, x.reserve_use, x.reserve_balance].map((v, i) => (
+                      <td data-label={fundColumns[0]}>{x.week}</td>
+                      <td data-label={fundColumns[1]}>{dateLabel(x.start)}</td>
+                      {(isGoldView ? [x.gold_transfer, x.gold_balance] : [x.reserve_transfer, x.reserve_use, x.reserve_balance]).map((v, i) => (
                         <td
-                          data-label={reserveColumns[i + 2]}
+                          data-label={fundColumns[i + 2]}
                           key={i}
                           className={cn('numeric', v < 0 && 'text-destructive')}
                         >
                           {money(v)}
                         </td>
                       ))}
-                      <td data-label={reserveColumns[7]}>{percent(x.gold_progress)}</td>
+                      {isGoldView && <td data-label={goldColumns[4]}>{percent(x.gold_progress)}</td>}
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           </Card>
-          <Transactions entries={savings} onEdit={edit} />
+          <Transactions entries={fundEntries} onEdit={edit} title={`Riwayat ${fundTitle}`} />
         </>
       )}
 

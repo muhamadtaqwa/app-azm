@@ -85,7 +85,7 @@ class PlannerController extends Controller
             ->get(['id', 'date', 'kind', 'category', 'amount', 'detail', 'note'])->toArray();
 
         $tab = $request->query('tab', 'overview');
-        if (! in_array($tab, ['overview', 'income', 'weekly', 'personal', 'savings', 'recap'], true)) {
+        if (! in_array($tab, ['overview', 'income', 'weekly', 'personal', 'savings', 'reserve', 'recap'], true)) {
             $tab = 'overview';
         }
 
