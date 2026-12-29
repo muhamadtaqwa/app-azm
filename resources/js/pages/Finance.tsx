@@ -7,7 +7,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Coins,
-  Download,
   Landmark,
   Pencil,
   Plus,
@@ -24,6 +23,7 @@ import { Card } from '@/components/ui/card';
 import { SelectField } from '@/components/ui/field';
 import { TabNav } from '@/components/ui/tabs';
 import { Empty, Heading, Progress, SectionTitle, Stat } from '@/components/common';
+import { CsvExportMenu } from '@/components/csv-export-menu';
 import { LedgerDialog, type LedgerDraft } from '@/components/ledger-dialog';
 import { ReflectionEditor } from '@/components/reflection-editor';
 import { catLabel, cn, dateLabel, getWeek, kinds, money, months, percent, todayInPlanner } from '@/lib/utils';
@@ -166,11 +166,7 @@ export default function Finance(p: FinancePageProps) {
         title="Keuangan Pribadi"
         actions={
           <>
-            <Button variant="outline" asChild>
-              <a href="/export/finance">
-                <Download /> CSV
-              </a>
-            </Button>
+            <CsvExportMenu href="/export/finance" />
             <Button variant="outline" asChild>
               <Link href="/pengaturan">
                 <Settings2 /> Anggaran

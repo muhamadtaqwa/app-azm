@@ -1,19 +1,17 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { router, useForm, usePage } from '@inertiajs/react';
 import { motion, MotionConfig } from 'motion/react';
 import {
   BookOpen,
   Check,
   ChevronLeft,
   ChevronRight,
-  Download,
   Flower2,
   Leaf,
   Moon,
   NotebookPen,
   Plus,
   Save,
-  Settings2,
   Sprout,
   Sun,
   Trash2,
@@ -26,6 +24,7 @@ import { Modal } from '@/components/ui/dialog';
 import { Field, Input, SelectField, Textarea } from '@/components/ui/field';
 import { TabNav } from '@/components/ui/tabs';
 import { Heading, Notice, Progress, SectionTitle, Stat } from '@/components/common';
+import { CsvExportMenu } from '@/components/csv-export-menu';
 import { ReflectionEditor } from '@/components/reflection-editor';
 import { cn, dateLabel, dayLabel, months, num, percent, plannerDate, statuses, todayInPlanner } from '@/lib/utils';
 import type { Plant, SpiritualMonth, SpiritualPageProps, Status, WorshipEntry } from '@/lib/types';
@@ -359,19 +358,10 @@ export default function Spiritual(p: SpiritualPageProps) {
       <AppLayout title="Taman Ibadah">
         <Heading
           title="Taman Ibadah"
-          actionsClassName="max-sm:grid max-sm:w-full max-sm:grid-cols-3 max-sm:[&>*]:px-2"
+          actionsClassName="max-sm:grid max-sm:w-full max-sm:grid-cols-[auto_minmax(0,1fr)]"
           actions={
             <>
-              <Button variant="outline" asChild>
-                <a href="/export/spiritual">
-                  <Download /> CSV
-                </a>
-              </Button>
-              <Button asChild variant="outline">
-                <Link href="/pengaturan">
-                  <Settings2 /> Target
-                </Link>
-              </Button>
+              <CsvExportMenu href="/export/spiritual" />
               <Button onClick={() => setSelected(todayInPlanner(s.today))}>
                 <Plus /> Catat
               </Button>
