@@ -235,15 +235,7 @@ export default function Finance(p: FinancePageProps) {
                 </Button>
               }
             />
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {budget.map((b) => (
-                <div key={b.category} className="rounded-xl border border-border bg-[#fcfdf9] p-3">
-                  <div className="text-xs text-muted-foreground">{b.label}</div>
-                  <div className="numeric mt-1 font-semibold">{money(b.budget)}</div>
-                </div>
-              ))}
-            </div>
-            <div className="mt-4 flex flex-wrap justify-between gap-2 text-sm font-semibold">
+            <div className="mt-3 flex flex-wrap justify-between gap-2 text-sm font-semibold">
               <span className="numeric">Total anggaran {money(t.budget_total)}</span>
               <span className={cn('numeric', budgetRemaining < 0 && 'text-destructive')}>
                 Sisa anggaran {money(budgetRemaining)}
