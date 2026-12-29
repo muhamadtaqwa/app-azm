@@ -12,7 +12,9 @@ export function TabNav({
   items: { value: string; label: string; icon?: ReactNode }[];
 }) {
   const cols =
-    items.length === 4
+    items.length === 3
+      ? 'grid-cols-3'
+      : items.length === 4
       ? 'grid-cols-2 sm:grid-cols-4'
       : items.length === 6
         ? 'grid-cols-2 sm:grid-cols-3 xl:grid-cols-6'
@@ -31,7 +33,7 @@ export function TabNav({
             className="flex min-w-0 items-center justify-center gap-1.5 rounded-xl px-1.5 py-2 text-center text-xs font-semibold leading-tight text-muted-foreground outline-none hover:bg-muted data-[state=active]:bg-[#dfeadb] data-[state=active]:text-[#34543f] max-sm:min-h-10 sm:px-2.5 sm:py-2.5 sm:text-sm"
           >
             {o.icon}
-            <span className="truncate">{o.label}</span>
+            <span className={items.length === 3 ? 'min-w-0 wrap-break-word' : 'truncate'}>{o.label}</span>
           </Tabs.Trigger>
         ))}
       </Tabs.List>

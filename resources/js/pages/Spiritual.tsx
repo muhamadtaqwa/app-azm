@@ -35,8 +35,7 @@ const gardenColumns = ['Bulan', 'Tanaman', 'Konsistensi', 'Target tercapai', 'Ha
 const tabItems = [
   { value: 'garden', label: 'Ringkasan Taman' },
   { value: 'tracker', label: 'Ceklis Harian' },
-  { value: 'reflection', label: 'Refleksi Bulanan' },
-  { value: 'annual', label: 'Refleksi Tahunan' },
+  { value: 'reflection', label: 'Refleksi' },
 ];
 const monthlyQuestions = [
   'Apa yang saya syukuri bulan ini?',
@@ -305,7 +304,9 @@ function HabitIcon({ value, excluded }: { value: boolean; excluded: boolean }) {
 }
 
 export default function Spiritual(p: SpiritualPageProps) {
-  const [tab, setTab] = useState(tabItems.some((x) => x.value === p.initialTab) ? p.initialTab : 'garden');
+  const initialTab = p.initialTab === 'annual' || tabItems.some((item) => item.value === p.initialTab)
+    ? p.initialTab : 'garden';
+  const [tab, setTab] = useState(initialTab);
   const [month, setMonth] = useState(p.initialMonth ?? 1);
   const [selected, setSelected] = useState<string | null>(null);
   const [filter, setFilter] = useState('all');
@@ -314,15 +315,13 @@ export default function Spiritual(p: SpiritualPageProps) {
   const initialMonthDays = p.spiritual.months[(p.initialMonth ?? 1) - 1].days;
 
   useEffect(() => {
-    if (p.initialTab && tabItems.some((item) => item.value === p.initialTab)) {
-      setTab(p.initialTab);
-    }
+    setTab(initialTab);
     if (!p.initialMonth) return;
     setMonth(p.initialMonth);
-    if (p.initialTab === 'tracker' && Number.isInteger(initialDay) && initialDay >= 1 && initialDay <= initialMonthDays) {
+    if (initialTab === 'tracker' && Number.isInteger(initialDay) && initialDay >= 1 && initialDay <= initialMonthDays) {
       setSelected(plannerDate(p.initialMonth, initialDay));
     }
-  }, [p.initialTab, p.initialMonth, initialDay, initialMonthDays]);
+  }, [initialTab, p.initialMonth, initialDay, initialMonthDays]);
 
   const byDate = useMemo(() => Object.fromEntries(p.worship.map((x) => [x.date.slice(0, 10), x])), [p.worship]);
   const s = p.spiritual;
@@ -368,7 +367,7 @@ export default function Spiritual(p: SpiritualPageProps) {
             </>
           }
         />
-        <TabNav value={tab} onChange={setTab} items={tabItems} />
+        <TabNav value={tab === 'annual' ? 'reflection' : tab} onChange={setTab} items={tabItems} />
 
         {tab === 'garden' && (
           <>
@@ -623,6 +622,17 @@ export default function Spiritual(p: SpiritualPageProps) {
               )}
             </Card>
           </>
+        )}
+
+        {(tab === 'reflection' || tab === 'annual') && (
+          <div role="group" aria-label="Periode refleksi" className="flex gap-2">
+            <Button aria-pressed={tab === 'reflection'} variant={tab === 'reflection' ? 'default' : 'outline'} onClick={() => setTab('reflection')}>
+              Bulanan
+            </Button>
+            <Button aria-pressed={tab === 'annual'} variant={tab === 'annual' ? 'default' : 'outline'} onClick={() => setTab('annual')}>
+              Tahunan
+            </Button>
+          </div>
         )}
 
         {tab === 'reflection' && (
