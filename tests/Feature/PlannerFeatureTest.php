@@ -44,13 +44,27 @@ class PlannerFeatureTest extends TestCase
         $this->travelTo(CarbonImmutable::parse('2027-12-31 16:59:00', 'UTC'));
         $this->actingAs($user)->get('/')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('spiritual.today', '2027-12-31')->has('worship', 0)
+            ->where('spiritual.today_counts', ['done' => 0, 'eligible' => 4])
             ->where('finance.todayExpense', 0)->where('finance.totals.cash', 200000)->etc());
+        $this->get('/?calendarYear=2028&calendarMonth=1')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('calendar', ['year' => 2028, 'month' => 1, 'label' => 'Januari', 'days' => 31])
+            ->where('worship.0.date', '2028-01-01')->where('worship.0.done', null)
+            ->where('todayStatus', 'draft')->where('spiritual.today', '2027-12-31')->etc());
 
         $this->travelTo(CarbonImmutable::parse('2027-12-31 17:01:00', 'UTC'));
         $this->get('/')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('spiritual.today', '2028-01-01')->has('worship', 1)
+            ->where('worship.0.done', 1)
             ->where('spiritual.today_counts', ['done' => 1, 'eligible' => 1])
             ->where('finance.todayExpense', 26000)->where('finance.totals.cash', 170000)->etc());
+        $this->get('/?calendarYear=2027&calendarMonth=12')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('calendar.year', 2027)->where('calendar.month', 12)->has('worship', 0)
+            ->where('todayStatus', 'haid')->where('spiritual.today', '2028-01-01')->etc());
+        $this->get('/ibadah?catat=hari-ini&year=2027&month=12&day=31')->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Spiritual')->where('year', 2028)->where('initialTab', 'tracker')
+            ->where('initialMonth', 1)->where('initialDay', 1)->etc());
+        $this->get('/ibadah?tab=tracker&year=2027&month=12&day=31')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('year', 2027)->where('initialMonth', 12)->where('initialDay', 31)->etc());
     }
 
     public function test_worship_upsert_reflection_and_scope(): void
@@ -66,6 +80,9 @@ class PlannerFeatureTest extends TestCase
         $this->post('/refleksi', ['kind' => 'annual', 'year' => 2028, 'period' => 0, 'answers' => ['Catatan baru']])->assertRedirect();
         $this->assertDatabaseCount('reflections', 2);
         $this->assertDatabaseHas('reflections', ['user_id' => $u->id, 'kind' => 'annual', 'year' => 2027, 'period' => 0]);
+        $this->get('/ibadah?tab=annual&year=2028')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('year', 2028)->where('initialTab', 'annual')->missing('years')
+            ->has('reflections', 1)->where('reflections.0.answers.0', 'Catatan baru')->etc());
         $this->actingAs($other)->delete('/ibadah/catatan/2027-01-01')->assertRedirect();
         $this->assertDatabaseCount('worship_entries', 1);
         $this->actingAs($u)->delete('/ibadah/catatan/2027-01-01')->assertRedirect();
@@ -115,7 +132,7 @@ class PlannerFeatureTest extends TestCase
 
         $this->actingAs($user)->get('/')->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Home')
-            ->where('worship.0.date', '2027-01-01')->where('worship.0.status', 'done')->missing('worship.0.note')
+            ->where('worship.0.date', '2027-01-01')->where('worship.0.status', 'done')->where('worship.0.done', 0)->missing('worship.0.note')
             ->where('finance.todayExpense', 21000)->missing('finance.months')->missing('finance.weeks')
             ->missing('ledger')->missing('reflections'));
 

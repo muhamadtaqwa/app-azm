@@ -33,9 +33,9 @@ class PlannerController extends Controller
             ->get(['kind', 'period', 'answers'])->toArray();
     }
 
-    private function selectedYear(Request $request, string $today): int
+    private function selectedYear(Request $request, string $today, string $parameter = 'year'): int
     {
-        return filter_var($request->query('year'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 9998]])
+        return filter_var($request->query($parameter), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 9998]])
             ?: (int) substr($today, 0, 4);
     }
 
@@ -53,20 +53,36 @@ class PlannerController extends Controller
         $user = $request->user();
         $today = Planner::today();
         $year = (int) substr($today, 0, 4);
+        $calendarYear = $this->selectedYear($request, $today, 'calendarYear');
+        $calendarMonth = max(1, min(12, $request->integer('calendarMonth', $calendarYear === $year ? (int) substr($today, 5, 2) : 1)));
+        $start = CarbonImmutable::create($calendarYear, $calendarMonth, 1, 0, 0, 0, 'Asia/Jakarta');
+        $firstDay = $start->toDateString();
+        $lastDay = $start->endOfMonth()->toDateString();
         $history = PlannerSettings::forUser($user);
-        $worship = $this->worshipQuery($user->id)->whereDate('date', '>=', "$year-01-01")->whereDate('date', '<=', "$year-12-31")
-            ->get(['date', 'night', 'duha', 'ratib', 'skip_ratib', 'pages', 'status'])->toArray();
+        $columns = ['date', 'night', 'duha', 'ratib', 'skip_ratib', 'pages', 'status'];
+        $worship = $this->worshipQuery($user->id)->whereDate('date', '>=', "$year-01-01")->whereDate('date', '<=', "$year-12-31")->get($columns)->toArray();
         $ledger = $this->ledgerQuery($user->id)->whereDate('date', '<=', $today)->reorder()->select('date', 'kind', 'category', 'amount')
             ->cursor()->map(fn (LedgerEntry $entry) => $entry->attributesToArray());
         $finance = Planner::finance($ledger, $history, $year, $today, includeWeeks: false);
+        $sameYear = $calendarYear === $year;
+        $spiritual = Planner::spiritual($worship, $history, $today, $year, includeDaily: $sameYear);
+        $calendarEntries = $sameYear
+            ? array_values(array_filter($worship, fn (array $entry) => $entry['date'] >= $firstDay && $entry['date'] <= $lastDay))
+            : $this->worshipQuery($user->id)->whereDate('date', '>=', $firstDay)->whereDate('date', '<=', $lastDay)->get($columns)->toArray();
+        $dailyDone = $sameYear ? $spiritual['daily_done']
+            : Planner::spiritual($calendarEntries, $history, $today, $calendarYear, includeDaily: true)['daily_done'];
+        unset($spiritual['daily_done']);
 
         return Inertia::render('Home', [
-            'goldTarget' => $finance['totals']['gold_target'],
-            'worship' => array_map(fn (array $entry) => ['date' => $entry['date'], 'status' => $entry['status']], $worship),
-            'spiritual' => Planner::spiritual($worship, $history, $today, $year),
+            'calendar' => ['year' => $calendarYear, 'month' => $calendarMonth, 'label' => Planner::MONTHS[$calendarMonth - 1], 'days' => $start->daysInMonth],
+            'todayStatus' => collect($worship)->firstWhere('date', $today)['status'] ?? 'draft',
+            'worship' => array_map(fn (array $entry) => [
+                'date' => $entry['date'], 'status' => $entry['status'], 'done' => $dailyDone[$entry['date']] ?? null,
+            ], $calendarEntries),
+            'spiritual' => $spiritual,
             'finance' => [
                 'todayExpense' => $finance['today_expense'],
-                'totals' => array_intersect_key($finance['totals'], array_flip(['cash', 'gold_balance', 'gold_progress'])),
+                'totals' => array_intersect_key($finance['totals'], array_flip(['cash', 'gold_balance'])),
             ],
         ]);
     }
@@ -75,13 +91,15 @@ class PlannerController extends Controller
     {
         $user = $request->user();
         $today = Planner::today();
-        $year = $this->selectedYear($request, $today);
+        $recordToday = $request->query('catat') === 'hari-ini';
+        $currentYear = (int) substr($today, 0, 4);
+        $year = $recordToday ? $currentYear : $this->selectedYear($request, $today);
         $history = PlannerSettings::forUser($user);
         $from = sprintf('%04d-01-01', $year);
         $to = sprintf('%04d-12-31', $year);
         $worship = $this->worshipQuery($user->id)->whereDate('date', '>=', $from)->whereDate('date', '<=', $to)
             ->get(['id', 'date', 'night', 'duha', 'ratib', 'skip_ratib', 'pages', 'status', 'note'])->toArray();
-        $defaultMonth = (int) substr($today, 0, 4) === $year ? (int) substr($today, 5, 2) : 1;
+        $defaultMonth = $currentYear === $year ? (int) substr($today, 5, 2) : 1;
         $reading = $this->worshipQuery($user->id)->whereDate('date', '<=', $today)->where('pages', '>', 0)
             ->select('date', 'pages', 'status')->cursor()->map(fn (WorshipEntry $entry) => $entry->attributesToArray());
         $targets = [];
@@ -89,14 +107,13 @@ class PlannerController extends Controller
             $targets[$day->toDateString()] = $history->at($day->toDateString());
         }
 
-        $tab = $request->query('tab', 'garden');
+        $tab = $recordToday ? 'tracker' : $request->query('tab', 'garden');
         if (! in_array($tab, ['garden', 'tracker', 'reflection', 'annual'], true)) {
             $tab = 'garden';
         }
 
         return Inertia::render('Spiritual', [
             'year' => $year,
-            'years' => $this->reportYears($this->worshipQuery($user->id), $user->id, (int) substr($today, 0, 4), $year, ['monthly', 'annual']),
             'targets' => array_map(fn ($settings) => array_intersect_key($settings, array_flip(['daily_pages', 'haid_quran_excluded'])), $targets),
             'settings' => array_intersect_key($history->at($today), array_flip(['daily_pages', 'haid_quran_excluded'])),
             'worship' => $worship,
@@ -104,7 +121,8 @@ class PlannerController extends Controller
             'tilawah' => Planner::tilawah($reading, $history, $today, $year),
             'reflections' => $this->reflections($user->id, ['monthly', 'annual'], $year),
             'initialTab' => $tab,
-            'initialMonth' => max(1, min(12, (int) $request->query('month', $defaultMonth))),
+            'initialMonth' => $recordToday ? $defaultMonth : max(1, min(12, $request->integer('month', $defaultMonth))),
+            'initialDay' => $recordToday ? (int) substr($today, 8, 2) : (filter_var($request->query('day'), FILTER_VALIDATE_INT) ?: null),
         ]);
     }
 

@@ -22,7 +22,7 @@ class PlannerTest extends TestCase
     {
         $entries = [['date' => '2027-01-01', 'status' => 'done', 'night' => true, 'duha' => true, 'ratib' => true, 'pages' => 5], ['date' => '2027-01-02', 'status' => 'haid', 'ratib' => true, 'pages' => 2], ['date' => '2027-01-03', 'status' => 'done', 'night' => true, 'duha' => true, 'ratib' => true, 'pages' => 100], ['date' => '2027-01-04', 'status' => 'pause', 'pages' => 50]];
         $history = new PlannerSettings(Planner::DEFAULTS);
-        $s = Planner::spiritual($entries, $history, '2027-01-02', 2027);
+        $s = Planner::spiritual($entries, $history, '2027-01-02', 2027, includeDaily: true);
         $m = $s['months'][0];
         $this->assertSame(5, $m['done']);
         $this->assertSame(5, $m['eligible']);
@@ -31,6 +31,7 @@ class PlannerTest extends TestCase
         $this->assertEquals(5 / 121, $m['progress']);
         $this->assertSame(7, $m['pages']);
         $this->assertSame('Tunas', $m['plant']['name']);
+        $this->assertSame(['2027-01-01' => 4, '2027-01-02' => 1], $s['daily_done']);
         $entries[1]['skip_ratib'] = true;
         $m = Planner::spiritual($entries, $history, '2027-01-02', 2027)['months'][0];
         $this->assertSame(4, $m['eligible']);

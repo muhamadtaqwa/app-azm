@@ -9,6 +9,11 @@ export const dateLabel=(date:string)=>new Intl.DateTimeFormat('id-ID',{day:'nume
 export const dayLabel=(date:string)=>new Intl.DateTimeFormat('id-ID',{weekday:'long',timeZone:'UTC'}).format(new Date(date+'T00:00:00Z'));
 export const plannerDate = (year: number, month: number, day: number) =>
   [String(year).padStart(4, '0'), String(month).padStart(2, '0'), String(day).padStart(2, '0')].join('-');
+export function calendarMonth(year: number, month: number) {
+  if (month === 0) return { year: year - 1, month: 12 };
+  if (month === 13) return { year: year + 1, month: 1 };
+  return { year, month };
+}
 export function weekStart(date: string) {
   const day = new Date(date.slice(0, 10) + 'T00:00:00Z');
   day.setUTCDate(day.getUTCDate() - (day.getUTCDay() + 6) % 7);

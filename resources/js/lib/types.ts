@@ -15,17 +15,17 @@ export type FinanceWeek=FinanceCounts&{week:number;start:string;end:string;gold_
 export type FinanceData={months:FinanceMonth[];weeks:FinanceWeek[];totals:FinanceCounts&{cash:number;personal_balance:number;gold_balance:number;reserve_balance:number;opening_balance:number;total_balance:number;gold_target:number;gold_progress:number;gold_remaining:number;weekly_allowance:number;budget_total:number}};
 export type Reflection={kind:'monthly'|'annual'|'finance';period:number;answers:(string|null)[]};
 export type HomeProps = {
-  goldTarget: number;
-  worship: Pick<WorshipEntry, 'date' | 'status'>[];
+  calendar: Pick<SpiritualMonth, 'month' | 'label' | 'days'> & { year: number };
+  todayStatus: Status;
+  worship: (Pick<WorshipEntry, 'date' | 'status'> & { done: number | null })[];
   spiritual: Spiritual;
   finance: {
     todayExpense: number;
-    totals: Pick<FinanceData['totals'], 'cash' | 'gold_balance' | 'gold_progress'>;
+    totals: Pick<FinanceData['totals'], 'cash' | 'gold_balance'>;
   };
 };
 export type SpiritualPageProps = {
   year: number;
-  years: number[];
   settings: WorshipTarget;
   targets: Record<string, WorshipTarget>;
   tilawah: Tilawah;
@@ -34,6 +34,7 @@ export type SpiritualPageProps = {
   spiritual: Spiritual;
   initialTab: string;
   initialMonth: number;
+  initialDay: number | null;
 };
 export type FinancePageProps = {
   year: number;

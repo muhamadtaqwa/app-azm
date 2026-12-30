@@ -27,7 +27,7 @@ import { Notice, Progress, SectionTitle, Stat } from '@/components/common';
 import { ReflectionEditor } from '@/components/reflection-editor';
 import { ReportPeriod, type ReportPeriodValue } from '@/components/report-period';
 import { SunflowerStageIcon } from '@/components/sunflower-stage-icon';
-import { cn, dateLabel, dayLabel, months, num, percent, plannerDate, statuses } from '@/lib/utils';
+import { calendarMonth, cn, dateLabel, dayLabel, months, num, percent, plannerDate, statuses } from '@/lib/utils';
 import type { Plant, SpiritualMonth, SpiritualPageProps, Status, WorshipEntry } from '@/lib/types';
 
 const SpiritualChart = lazy(() => import('@/components/spiritual-chart'));
@@ -275,16 +275,19 @@ function WorshipDialog({
   );
 }
 
-function MonthNavigator({ year, month, setMonth, className }: { year: number; month: number; setMonth: (n: number) => void; className?: string }) {
+function PeriodNavigator({ year, month, onChange, className }: { year: number; month?: number; onChange: (period: number) => void; className?: string }) {
+  const period = month ?? year;
+  const unit = month === undefined ? 'Tahun' : 'Bulan';
+
   return (
     <div className={cn('inline-flex h-10 items-center gap-1 rounded-xl border border-border bg-white px-1', className)}>
-      <Button variant="ghost" size="icon" className="size-8" disabled={month === 1} onClick={() => setMonth(month - 1)} aria-label="Bulan sebelumnya">
+      <Button variant="ghost" size="icon" className="size-8" disabled={year === 1 && (month === undefined || month === 1)} onClick={() => onChange(period - 1)} aria-label={`${unit} sebelumnya`}>
         <ChevronLeft />
       </Button>
       <span className="min-w-[8.5rem] text-center text-sm font-semibold" aria-live="polite">
-        {months[month - 1]} {year}
+        {month === undefined ? year : `${months[month - 1]} ${year}`}
       </span>
-      <Button variant="ghost" size="icon" className="size-8" disabled={month === 12} onClick={() => setMonth(month + 1)} aria-label="Bulan berikutnya">
+      <Button variant="ghost" size="icon" className="size-8" disabled={year === 9998 && (month === undefined || month === 12)} onClick={() => onChange(period + 1)} aria-label={`${unit} berikutnya`}>
         <ChevronRight />
       </Button>
     </div>
@@ -307,25 +310,29 @@ function HabitIcon({ value, excluded }: { value: boolean; excluded: boolean }) {
 export default function Spiritual(p: SpiritualPageProps) {
   const initialTab = p.initialTab === 'annual' || tabItems.some((item) => item.value === p.initialTab)
     ? p.initialTab : 'garden';
+  const params = new URLSearchParams(usePage().url.split('?')[1]);
+  const initialReportPeriod = params.get('period') === 'annual' ? 'annual' : 'monthly';
   const [tab, setTab] = useState(initialTab);
   const [month, setMonth] = useState(p.initialMonth ?? 1);
   const [selected, setSelected] = useState<string | null>(null);
   const [filter, setFilter] = useState('all');
-  const [reportPeriod, setReportPeriod] = useState<ReportPeriodValue>('monthly');
+  const [reportPeriod, setReportPeriod] = useState<ReportPeriodValue>(initialReportPeriod);
 
-  const initialDay = Number(new URLSearchParams(usePage().url.split('?')[1]).get('day'));
+  const initialDay = p.initialDay;
   const initialMonthDays = p.spiritual.months[(p.initialMonth ?? 1) - 1].days;
 
   useEffect(() => {
     setTab(initialTab);
     if (!p.initialMonth) return;
     setMonth(p.initialMonth);
-    if (initialTab === 'tracker' && Number.isInteger(initialDay) && initialDay >= 1 && initialDay <= initialMonthDays) {
+    if (initialTab === 'tracker' && initialDay !== null && initialDay >= 1 && initialDay <= initialMonthDays) {
       setSelected(plannerDate(p.year, p.initialMonth, initialDay));
     } else {
       setSelected(null);
     }
   }, [initialTab, p.year, p.initialMonth, initialDay, initialMonthDays]);
+
+  useEffect(() => setReportPeriod(initialReportPeriod), [initialReportPeriod]);
 
   const byDate = useMemo(() => Object.fromEntries(p.worship.map((x) => [x.date.slice(0, 10), x])), [p.worship]);
   const s = p.spiritual;
@@ -334,6 +341,17 @@ export default function Spiritual(p: SpiritualPageProps) {
   const dateFor = (d: number) => plannerDate(p.year, month, d);
   const targetFor = (date: string) => p.targets[date] ?? p.settings;
   const todayInView = Number(s.today.slice(0, 4)) === p.year;
+  const changeMonth = (targetMonth: number) => {
+    const next = calendarMonth(p.year, targetMonth);
+    if (next.year === p.year) {
+      setMonth(next.month);
+      return;
+    }
+    router.get('/ibadah', { ...next, tab }, { preserveState: true, preserveScroll: true });
+  };
+  const changeYear = (year: number) => {
+    router.get('/ibadah', { year, month, tab, ...(tab === 'garden' && { period: 'annual' }) }, { preserveState: true, preserveScroll: true });
+  };
   const goMonth = (n: number) => {
     setMonth(n);
     setTab('tracker');
@@ -375,24 +393,18 @@ export default function Spiritual(p: SpiritualPageProps) {
           </div>
         </div>
         <TabNav value={tab === 'annual' ? 'reflection' : tab} onChange={setTab} items={tabItems} />
-        <SelectField
-          label="Tahun ibadah"
-          className="h-10 text-sm sm:w-40"
-          value={String(p.year)}
-          options={p.years.map(year => ({ value: String(year), label: String(year) }))}
-          onChange={year => router.get('/ibadah', { year, tab, month })}
-        />
-
         {tab === 'garden' && (
           <>
             <ReportPeriod value={reportPeriod} onChange={setReportPeriod} />
+            {reportPeriod === 'annual'
+              ? <PeriodNavigator year={p.year} onChange={changeYear} className="w-full justify-between" />
+              : <PeriodNavigator year={p.year} month={month} onChange={changeMonth} className="w-full justify-between" />}
             {reportPeriod === 'annual' ? <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
               <Stat label="Konsistensi Tahunan" value={percent(t.consistency)} icon={<Check />} />
               <Stat label="Target Ibadah Tercapai" value={num(t.done)} hint={`dari ${num(t.plan)}`} icon={<Sprout />} />
               <Stat label="Halaman Qur’an" value={num(t.pages)} icon={<BookOpen />} tone="lavender" />
               <Stat label="Khatam tahun ini" value={p.tilawah.completed_in_year} tone="pink" icon={<Flower2 />} />
             </div> : <>
-              <MonthNavigator year={p.year} month={month} setMonth={setMonth} className="w-full justify-between" />
               {monthlyStat(m)}
               <Card className="space-y-3 p-3 sm:p-4">
                 <SectionTitle title={`Rekap ${m.label} ${p.year}`} />
@@ -525,7 +537,7 @@ export default function Spiritual(p: SpiritualPageProps) {
         {tab === 'tracker' && (
           <>
             <div className="grid gap-2 sm:flex sm:items-center sm:justify-between sm:gap-3">
-              <MonthNavigator year={p.year} month={month} setMonth={setMonth} className="max-sm:justify-between" />
+              <PeriodNavigator year={p.year} month={month} onChange={changeMonth} className="max-sm:justify-between" />
               <div className="min-w-0 sm:w-44">
                 <SelectField
                   label="Filter status"
@@ -663,7 +675,7 @@ export default function Spiritual(p: SpiritualPageProps) {
 
         {tab === 'reflection' && (
           <>
-            <MonthNavigator year={p.year} month={month} setMonth={setMonth} className="w-full justify-between" />
+            <PeriodNavigator year={p.year} month={month} onChange={changeMonth} className="w-full justify-between" />
             {monthlyStat(m)}
             <ReflectionEditor
               key={`monthly-${p.year}-${month}`}
@@ -679,6 +691,7 @@ export default function Spiritual(p: SpiritualPageProps) {
 
         {tab === 'annual' && (
           <>
+            <PeriodNavigator year={p.year} onChange={changeYear} className="w-full justify-between" />
             <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
               <Stat label="Target Tercapai" value={t.done} icon={<Check />} />
               <Stat label="Konsistensi" value={percent(t.consistency)} icon={<Sprout />} />

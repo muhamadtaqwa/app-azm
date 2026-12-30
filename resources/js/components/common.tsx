@@ -64,10 +64,12 @@ export function Progress({
   value,
   tone = 'sage',
   animate = false,
+  className,
 }: {
   value: number;
   tone?: 'sage' | 'pink' | 'lavender';
   animate?: boolean;
+  className?: string;
 }) {
   const bg = { sage: '#83a789', pink: '#cfa6ad', lavender: '#b0a0cb' }[tone];
   const width = `${Math.max(0, Math.min(100, value * 100))}%`;
@@ -77,7 +79,7 @@ export function Progress({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(Math.max(0, Math.min(1, value)) * 100)}
-      className="h-2.5 overflow-hidden rounded-full bg-[#e8ece3]"
+      className={cn('h-2.5 overflow-hidden rounded-full bg-[#e8ece3]', className)}
     >
       <div
         style={{ background: bg, width }}

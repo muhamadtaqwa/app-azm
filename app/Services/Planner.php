@@ -45,7 +45,7 @@ class Planner
         };
     }
 
-    public static function spiritual(array $entries, PlannerSettings $history, string $asOf, int $year): array
+    public static function spiritual(array $entries, PlannerSettings $history, string $asOf, int $year, bool $includeDaily = false): array
     {
         $byDate = [];
         foreach ($entries as $entry) {
@@ -53,6 +53,7 @@ class Planner
         }
         $totals = array_fill_keys(['night', 'duha', 'ratib', 'qmet', 'pages', 'done', 'eligible', 'plan', 'logged', 'haid', 'pause', 'qdays'], 0);
         $todayCounts = ['done' => 0, 'eligible' => 0];
+        $dailyDone = [];
         $months = [];
         foreach (self::MONTHS as $i => $label) {
             $month = $i + 1;
@@ -72,6 +73,9 @@ class Planner
                 $ratib = ! $pause && ! ($recorded && ($e['skip_ratib'] ?? false));
                 $quran = ! $pause && ! ($haid && $settings['haid_quran_excluded']);
                 $plan = 2 * (int) $prayer + (int) $ratib + (int) $quran;
+                if ($date === $asOf) {
+                    $todayCounts['eligible'] = $plan;
+                }
                 $s['plan'] += $plan;
                 $s['haid'] += (int) $haid;
                 $s['pause'] += (int) $pause;
@@ -92,8 +96,11 @@ class Planner
                 $s['qdays'] += (int) ($p > 0);
                 $done = $n + $d + $r + $q;
                 $s['done'] += $done;
+                if ($includeDaily && $plan > 0) {
+                    $dailyDone[$date] = $done;
+                }
                 if ($date === $asOf) {
-                    $todayCounts = ['done' => $done, 'eligible' => $plan];
+                    $todayCounts['done'] = $done;
                 }
             }
             foreach ($totals as $key => $value) {
@@ -104,7 +111,7 @@ class Planner
         return ['months' => $months, 'totals' => array_merge($totals, [
             'consistency' => $totals['eligible'] ? $totals['done'] / $totals['eligible'] : null,
             'progress' => $totals['plan'] ? $totals['done'] / $totals['plan'] : 0,
-        ]), 'today' => $asOf, 'today_counts' => $todayCounts];
+        ]), 'today' => $asOf, 'today_counts' => $todayCounts] + ($includeDaily ? ['daily_done' => $dailyDone] : []);
     }
 
     public static function tilawah(iterable $entries, PlannerSettings $history, string $today, int $year): array
